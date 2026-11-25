@@ -45,9 +45,6 @@
 <polyline points="387.00,94.00 387.00,107.50" fill="none" stroke="#D55E00" stroke-width="1.0" marker-end="url(#hD55E00)" stroke-linejoin="miter"/>
 <polyline points="387.00,64.00 387.00,28.00 107.00,28.00 107.00,37.50" fill="none" stroke="#D55E00" stroke-width="1.0" stroke-dasharray="3,2" marker-end="url(#hD55E00)" stroke-linejoin="miter"/>
 <text x="247.00" y="25.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="middle" font-weight="normal" font-style="normal" fill="#D55E00">reference reset</text>
-<text x="107.00" y="131.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="middle" font-weight="bold" font-style="normal" fill="#006C6C">H1</text>
-<text x="304.00" y="113.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="middle" font-weight="bold" font-style="normal" fill="#006C6C">H2, H3</text>
-<text x="340.00" y="125.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="end" font-weight="bold" font-style="normal" fill="#006C6C">H4</text>
 <text x="0.00" y="168.00" font-family="Arial, Helvetica, sans-serif" font-size="9" text-anchor="start" font-weight="bold" font-style="normal" fill="#1A1A1A">Evaluation</text>
 <polyline points="236.00,144.00 236.00,175.50" fill="none" stroke="#595959" stroke-width="1.0" marker-end="url(#h595959)" stroke-linejoin="miter"/>
 <rect x="0.00" y="176.00" width="418.00" height="66.00" rx="3" fill="white" stroke="#595959" stroke-width="1.0"/>
@@ -57,9 +54,10 @@
 <text x="7.00" y="223.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="start" font-weight="normal" font-style="normal" fill="#1A1A1A">INSECTS,</text>
 <text x="7.00" y="233.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="start" font-weight="normal" font-style="normal" fill="#1A1A1A">no drift</text>
 <text x="90.60" y="190.00" font-family="Arial, Helvetica, sans-serif" font-size="9" text-anchor="start" font-weight="bold" font-style="normal" fill="#1A1A1A">Detectors</text>
-<text x="90.60" y="203.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="start" font-weight="normal" font-style="normal" fill="#1A1A1A">EADD,</text>
-<text x="90.60" y="213.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="start" font-weight="normal" font-style="normal" fill="#1A1A1A">D3-LightGBM, D3;</text>
-<text x="90.60" y="223.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="start" font-weight="normal" font-style="normal" fill="#1A1A1A">identical setup</text>
+<text x="90.60" y="203.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="start" font-weight="normal" font-style="normal" fill="#1A1A1A">EADD, D3-LightGBM,</text>
+<text x="90.60" y="213.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="start" font-weight="normal" font-style="normal" fill="#1A1A1A">and D3</text>
+<text x="90.60" y="223.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="start" font-weight="normal" font-style="normal" fill="#1A1A1A">shared windows</text>
+<text x="90.60" y="233.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="start" font-weight="normal" font-style="normal" fill="#1A1A1A">and check interval</text>
 <polyline points="79.60,216.00 87.10,216.00" fill="none" stroke="#595959" stroke-width="1.0" marker-end="url(#h595959)" stroke-linejoin="miter"/>
 <polyline points="83.60,184.00 83.60,206.00" fill="none" stroke="#BFBFBF" stroke-width="0.5" stroke-linejoin="miter"/>
 <polyline points="83.60,226.00 83.60,236.00" fill="none" stroke="#BFBFBF" stroke-width="0.5" stroke-linejoin="miter"/>
@@ -71,7 +69,7 @@
 <polyline points="163.20,216.00 170.70,216.00" fill="none" stroke="#595959" stroke-width="1.0" marker-end="url(#h595959)" stroke-linejoin="miter"/>
 <polyline points="167.20,184.00 167.20,206.00" fill="none" stroke="#BFBFBF" stroke-width="0.5" stroke-linejoin="miter"/>
 <polyline points="167.20,226.00 167.20,236.00" fill="none" stroke="#BFBFBF" stroke-width="0.5" stroke-linejoin="miter"/>
-<text x="257.80" y="190.00" font-family="Arial, Helvetica, sans-serif" font-size="9" text-anchor="start" font-weight="bold" font-style="normal" fill="#1A1A1A">Registered tests</text>
+<text x="257.80" y="190.00" font-family="Arial, Helvetica, sans-serif" font-size="9" text-anchor="start" font-weight="bold" font-style="normal" fill="#1A1A1A">Statistical tests</text>
 <text x="257.80" y="203.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="start" font-weight="normal" font-style="normal" fill="#1A1A1A">Wilcoxon, Holm,</text>
 <text x="257.80" y="213.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="start" font-weight="normal" font-style="normal" fill="#1A1A1A">TOST, Friedman,</text>
 <text x="257.80" y="223.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="start" font-weight="normal" font-style="normal" fill="#1A1A1A">stream means</text>
@@ -79,9 +77,8 @@
 <polyline points="250.80,184.00 250.80,206.00" fill="none" stroke="#BFBFBF" stroke-width="0.5" stroke-linejoin="miter"/>
 <polyline points="250.80,226.00 250.80,236.00" fill="none" stroke="#BFBFBF" stroke-width="0.5" stroke-linejoin="miter"/>
 <text x="341.40" y="190.00" font-family="Arial, Helvetica, sans-serif" font-size="9" text-anchor="start" font-weight="bold" font-style="normal" fill="#006C6C">Decisions</text>
-<text x="341.40" y="203.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="start" font-weight="normal" font-style="normal" fill="#1A1A1A">H1 to H4</text>
-<text x="341.40" y="213.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="start" font-weight="normal" font-style="normal" fill="#1A1A1A">by registered</text>
-<text x="341.40" y="223.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="start" font-weight="normal" font-style="normal" fill="#1A1A1A">decision rules</text>
+<text x="341.40" y="203.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="start" font-weight="normal" font-style="normal" fill="#1A1A1A">Prespecified</text>
+<text x="341.40" y="213.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="start" font-weight="normal" font-style="normal" fill="#1A1A1A">decision rules</text>
 <polyline points="330.40,216.00 337.90,216.00" fill="none" stroke="#595959" stroke-width="1.0" marker-end="url(#h595959)" stroke-linejoin="miter"/>
 <polyline points="334.40,184.00 334.40,206.00" fill="none" stroke="#BFBFBF" stroke-width="0.5" stroke-linejoin="miter"/>
 <polyline points="334.40,226.00 334.40,236.00" fill="none" stroke="#BFBFBF" stroke-width="0.5" stroke-linejoin="miter"/></svg>

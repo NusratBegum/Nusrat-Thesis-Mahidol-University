@@ -1,13 +1,13 @@
 \chapter{Implementation Details} \label{app:implementation}
 
-This appendix lists the hyperparameters and settings of EADD used in the final test, so that the runs can be reproduced.
+This appendix lists the hyperparameters and settings of EADD used in the final test, so that the runs can be reproduced. The code, experiment logs and analysis scripts are available at \url{https://github.com/NusratBegum/unsupervised-concept-drift-detection}.
 
 \section{Adversarial Classifier (LightGBM)}
 The adversarial classifier uses LightGBM \citep{Ke2017} with the configuration in Table~\ref{tab:lgbm-params}. D3-LightGBM, the version of D3 used in the experiments, uses the same configuration.
 
 \begin{table}[!htbp]
 \centering
-\caption{LightGBM hyperparameters of EADD and D3-LightGBM.}\label{tab:lgbm-params}
+\caption[LightGBM hyperparameters]{LightGBM hyperparameters of EADD and D3-LightGBM.}\label{tab:lgbm-params}
 \small
 \begin{tabular}{ll}
 \toprule
@@ -26,18 +26,21 @@ Threads & 1 (\texttt{n\_jobs=1}) \\
 \end{tabular}
 \end{table}
 
+\section{Baseline Settings}
+In the main evaluation, D3 uses logistic regression with the \texttt{liblinear} solver, default L2 penalty ($C = 1.0$) and unscaled stream features, matching the reference implementation. MMD-Online, LSDD-Online and CVM-Online use Alibi Detect defaults (Gaussian RBF kernels for MMD and LSDD, CPU backend, one thread, unscaled stream features) calibrated with an expected run time of 2,500 samples, window size 50, 500 reference samples and 25,000 bootstrap draws (100,000 for CVM-Online).
+
 \section{Windowing, Testing and Attribution}
-Table~\ref{tab:eadd-settings} lists the remaining settings of EADD in the final test, with the option of \nolinkurl{detectors/eadd.py} that selects each.
+Table~\ref{tab:eadd-settings} lists the remaining settings of EADD used in the main evaluation.
 
 \begin{table}[!htbp]
 \centering
-\caption{Windowing, test and attribution settings of EADD in the final test.}\label{tab:eadd-settings}
+\caption[Windowing, test and attribution settings]{Windowing, test and attribution settings of EADD in the main evaluation.}\label{tab:eadd-settings}
 \small
 \begin{tabular}{>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}p{10.1cm}}
 \toprule
 Setting & Value \\
 \midrule
-Reference window & 500 samples, a uniform random sample of all samples since the last alarm, maintained with reservoir sampling (Algorithm~R) \citep{Vitter1985}; a sample is offered to the reservoir only when it leaves the current window. \newline\mbox{\footnotesize\texttt{reservoir\_after\_current=True}} \\
+Reference window & 500 samples, a uniform random sample of all samples since the last alarm, maintained with reservoir sampling (Algorithm~R) \citep{Vitter1985}; a sample is offered to the reservoir only when it leaves the current window. \\
 \addlinespace
 Current window & the newest 200 samples \\
 \addlinespace
@@ -47,9 +50,9 @@ After an alarm & the reference is replaced by the 200 samples of the current win
 \addlinespace
 Alarm rule & out-of-fold AUC (stratified 5-fold cross-validation) at least $\tau = 0.7$ and rejection by ASPT at $\alpha = 0.05$ \\
 \addlinespace
-Null distribution & AUCs of earlier 200-sample windows of the same stream against the reference, one window start every 10 samples, from at most the newest 5,000 samples since the last alarm, drawn in random order; each null AUC uses the same 5-fold cross-validation as the observed AUC. \newline\mbox{\footnotesize\texttt{null="history"}, \texttt{history\_stride=10},}\newline\mbox{\footnotesize\texttt{perm\_n\_folds=None}} \\
+Null distribution & AUCs of earlier 200-sample windows of the same stream against the reference, one window start every 10 samples, from at most the newest 5,000 samples since the last alarm, drawn in random order; each null AUC uses the same 5-fold cross-validation as the observed AUC. \\
 \addlinespace
-ASPT & at most 199 draws, $B_{\min} = 10$; early rejection when no draw among the first $i$ reaches the observed AUC and $1/(i+1) \leq \alpha/3$; early acceptance when, after at least $B_{\min}$ draws, more than a fraction $2\alpha$ of them reach it; otherwise rejection when $p \leq 2\alpha/3$. \newline\mbox{\footnotesize\texttt{aspt\_alpha\_split=1/3}} \\
+ASPT & at most 199 draws, $B_{\min} = 10$; early rejection when no draw among the first $i$ reaches the observed AUC and $1/(i+1) \leq \alpha/3$; early acceptance when, after at least $B_{\min}$ draws, more than a fraction $2\alpha$ of them reach it; otherwise rejection when $p \leq 2\alpha/3$. \\
 \addlinespace
 Feature attribution & TreeSHAP on a LightGBM model with the settings of Table~\ref{tab:lgbm-params}, trained on $W_{\mathrm{ref}} \cup W_{\mathrm{cur}}$ after each alarm; features ranked by normalised mean absolute SHAP value \\
 \bottomrule

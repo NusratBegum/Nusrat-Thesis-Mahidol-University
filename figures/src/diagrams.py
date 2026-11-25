@@ -140,10 +140,6 @@ def overview():
     d.line([(387, 94), (387, 107.5)], AMBER)
     d.line([(387, 64), (387, 28), (107, 28), (107, 37.5)], AMBER, dash="3,2")
     d.text(247, 25, "reference reset", 8, "middle", fill=AMBER)
-    # hypothesis tested by each component, under the block
-    d.text(107, 131, "H1", 8, "middle", "bold", GREEN)
-    d.text(304, 113, "H2, H3", 8, "middle", "bold", GREEN)
-    d.text(340, 125, "H4", 8, "end", "bold", GREEN)
 
     # evaluation
     ey = 176
@@ -151,10 +147,10 @@ def overview():
     d.line([(236, 144), (236, ey - 0.5)], NEUT)
     d.rect(0, ey, W, 66, "white", NEUT, r=3)
     segs = [("Streams", ["synthetic,", "injected drift,", "INSECTS,", "no drift"]),
-            ("Detectors", ["EADD,", "D3-LightGBM, D3;", "identical setup"]),
+            ("Detectors", ["EADD, D3-LightGBM,", "and D3", "shared windows", "and check interval"]),
             ("Metrics", ["recall, MTD,", "false alarms,", "precision@k,", "permutations"]),
-            ("Registered tests", ["Wilcoxon, Holm,", "TOST, Friedman,", "stream means"]),
-            ("Decisions", ["H1 to H4", "by registered", "decision rules"])]
+            ("Statistical tests", ["Wilcoxon, Holm,", "TOST, Friedman,", "stream means"]),
+            ("Decisions", ["Prespecified", "decision rules"])]
     sw = W / len(segs)
     for i, (t, rows) in enumerate(segs):
         x = i * sw
@@ -312,14 +308,14 @@ def history_null():
 # ---------------------------------------------------------------- Figure 1.1
 def roadmap():
     d = Drawing(178)
-    cols = [(0, "Limitation of D3"), (170, "Component of EADD"), (336, "Hypothesis")]
+    cols = [(0, "Limitation of D3"), (170, "Component of EADD"), (336, "Goal")]
     for x, h in cols:
         d.text(x, 10, h, 9, weight="bold")
     d.line([(0, 16), (W, 16)], TEXT, head=False)
-    rows = [(["the sliding reference moves", "with slow drift"], "Reservoir reference", "since the last alarm", "H1", "slow drift"),
-            (["a fixed AUC threshold raises false", "alarms on autocorrelated data"], "History-null test", "earlier windows as the null", "H2", "false alarms"),
-            (["a full permutation test needs", "many model fits"], "ASPT", "stops once the result is clear", "H3", "cost"),
-            (["no information on which", "features drifted"], "TreeSHAP ranking", "after every alarm", "H4", "attribution")]
+    rows = [(["the sliding reference moves", "with slow drift"], "Reservoir reference", "since the last alarm", "Slow drift", "higher recall"),
+            (["a fixed AUC threshold raises false", "alarms on autocorrelated data"], "History-null test", "earlier windows as the null", "Stability", "fewer false alarms"),
+            (["a full permutation test needs", "many model fits"], "ASPT", "stops once the result is clear", "Efficiency", "lower cost"),
+            (["no information on which", "features drifted"], "TreeSHAP ranking", "after every alarm", "Localisation", "feature ranking")]
     for i, (prob, comp, note, h, what) in enumerate(rows):
         y = 20 + i * 39
         d.lines(0, y + 15, prob, 8)
@@ -335,14 +331,13 @@ def roadmap():
 
 # ---------------------------------------------------------------- Figure 3.5
 def timeline():
-    d = Drawing(108)
+    d = Drawing(90)
     stages = [("Initial runs", ["earlier EADD on", "13 real streams"], "seeds 42 to 442"),
               ("Benchmark", ["12 detectors;", "flaws fixed"], "seeds 42 to 442"),
-              ("Confirmatory", ["revised H1 to H4,", "registered"], "seeds 1000 to 1009"),
-              ("Final test", ["same schedule for", "all, registered"], "seeds 3000 to 3009"),
-              ("Secondary", ["newer detectors,", "three checks"], "subsets of 3000 to 3009")]
-    notes = [["four flaws", "identified"], ["H1 restricted", "to slow drift"], ["H2, H3a", "re-specified"]]
-    xs = [40 + i * 82 for i in range(5)]
+              ("Confirmatory", ["Revised hypotheses", "on fresh seeds"], "seeds 1000 to 1009"),
+              ("Main evaluation", ["Matched D3", "comparisons"], "seeds 3000 to 3009"),
+              ("Secondary", ["online detectors,", "three checks"], "seeds 3000 to 3002")]
+    xs = [42, 122, 204, 288, 372]
     ly = 56
     d.line([(xs[0], ly), (xs[-1], ly)], NEUT, B, head=False)
     for i, ((t, rows, seeds), x) in enumerate(zip(stages, xs)):
@@ -351,9 +346,6 @@ def timeline():
         d.lines(x, 22, rows, 8, anchor="middle")
         d.circle(x, ly, 4.5 if final else 3.4, GREEN if final else "white", GREEN if final else NEUT, B)
         d.text(x, ly + 16, seeds, 8, "middle", fill=NEUT)
-    for i, n in enumerate(notes):
-        d.lines((xs[i] + xs[i + 1]) / 2, ly + 30, n, 8, anchor="middle", style="italic")
-        d.line([((xs[i] + xs[i + 1]) / 2, ly + 21), ((xs[i] + xs[i + 1]) / 2, ly + 2)], LIGHT, 0.5, head=False)
     d.save("timeline")
 
 

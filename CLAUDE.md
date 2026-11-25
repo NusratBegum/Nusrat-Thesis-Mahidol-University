@@ -35,3 +35,11 @@ make && make check                                # the same, via the Makefile
 - Long captions need a short form: `\caption[Short]{Long}`.
 - Title: the approved new title above, all capitals except technical terms (MLOps keeps its casing via `\NoCaseChange` in `main.tex`). Hypotheses as approved by the advisor on 18 Nov 2026: H1 (slow drift; not worse on abrupt), H2 and H3 in the proposal's wording, H4 worded for TreeSHAP in any classifier-based detector (never "EADD" in H4). Limitations go at the end of the Discussion. Report outcomes honestly.
 - International track: no Thai abstract or title needed.
+
+## After the 23 Nov 2026 review (the advisor rejected the rewritten draft)
+
+The 19 Nov full rewrite (83bf6a3) replaced the text he had reviewed (3 Nov, 9d2651f; 8% of its sentences survive). His marks: `../meetings/2026-11-23_meeting_notes.md`; audit: `../docs/reviews/advisor_audit_2026-11-24.md`.
+- Never rewrite a reviewed chapter wholesale; edit the reviewed text and add only what new results require. The student reads each chapter before it is committed.
+- No bare "(Section x.y)": a reference says why the reader should go there. No code or file names, URLs, "registered/confirmatory/addendum" history or sub-labels (H1a) in prose.
+- Few semicolons and hyphenated compounds; no italic emphasis; one-sentence captions; no sentences inside figures; no numbers in the abstract.
+- An earlier request of his beats the template unless he says otherwise (Chapter 1 sections: ask him).

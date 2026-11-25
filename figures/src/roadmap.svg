@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="418pt" height="178pt" viewBox="0 0 418 178"><defs><marker id="h1A1A1A" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="5" markerHeight="5" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0.8 L10,5 L0,9.2 z" fill="#1A1A1A"/></marker><marker id="h595959" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="5" markerHeight="5" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0.8 L10,5 L0,9.2 z" fill="#595959"/></marker><marker id="h0035AD" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="5" markerHeight="5" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0.8 L10,5 L0,9.2 z" fill="#0035AD"/></marker><marker id="h006C6C" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="5" markerHeight="5" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0.8 L10,5 L0,9.2 z" fill="#006C6C"/></marker><marker id="hD55E00" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="5" markerHeight="5" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0.8 L10,5 L0,9.2 z" fill="#D55E00"/></marker></defs><rect width="418" height="178" fill="white"/><text x="0.00" y="10.00" font-family="Arial, Helvetica, sans-serif" font-size="9" text-anchor="start" font-weight="bold" font-style="normal" fill="#1A1A1A">Limitation of D3</text>
 <text x="170.00" y="10.00" font-family="Arial, Helvetica, sans-serif" font-size="9" text-anchor="start" font-weight="bold" font-style="normal" fill="#1A1A1A">Component of EADD</text>
-<text x="336.00" y="10.00" font-family="Arial, Helvetica, sans-serif" font-size="9" text-anchor="start" font-weight="bold" font-style="normal" fill="#1A1A1A">Hypothesis</text>
+<text x="336.00" y="10.00" font-family="Arial, Helvetica, sans-serif" font-size="9" text-anchor="start" font-weight="bold" font-style="normal" fill="#1A1A1A">Goal</text>
 <polyline points="0.00,16.00 418.00,16.00" fill="none" stroke="#1A1A1A" stroke-width="1.0" stroke-linejoin="miter"/>
 <text x="0.00" y="35.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="start" font-weight="normal" font-style="normal" fill="#1A1A1A">the sliding reference moves</text>
 <text x="0.00" y="45.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="start" font-weight="normal" font-style="normal" fill="#1A1A1A">with slow drift</text>
@@ -8,8 +8,8 @@
 <text x="170.00" y="35.00" font-family="Arial, Helvetica, sans-serif" font-size="9" text-anchor="start" font-weight="bold" font-style="normal" fill="#1A1A1A">Reservoir reference</text>
 <text x="170.00" y="46.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="start" font-weight="normal" font-style="normal" fill="#595959">since the last alarm</text>
 <polyline points="312.00,38.00 329.50,38.00" fill="none" stroke="#595959" stroke-width="1.0" marker-end="url(#h595959)" stroke-linejoin="miter"/>
-<text x="336.00" y="35.00" font-family="Arial, Helvetica, sans-serif" font-size="9" text-anchor="start" font-weight="bold" font-style="normal" fill="#006C6C">H1</text>
-<text x="336.00" y="46.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="start" font-weight="normal" font-style="normal" fill="#1A1A1A">slow drift</text>
+<text x="336.00" y="35.00" font-family="Arial, Helvetica, sans-serif" font-size="9" text-anchor="start" font-weight="bold" font-style="normal" fill="#006C6C">Slow drift</text>
+<text x="336.00" y="46.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="start" font-weight="normal" font-style="normal" fill="#1A1A1A">higher recall</text>
 <polyline points="0.00,55.00 418.00,55.00" fill="none" stroke="#BFBFBF" stroke-width="0.5" stroke-linejoin="miter"/>
 <text x="0.00" y="74.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="start" font-weight="normal" font-style="normal" fill="#1A1A1A">a fixed AUC threshold raises false</text>
 <text x="0.00" y="84.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="start" font-weight="normal" font-style="normal" fill="#1A1A1A">alarms on autocorrelated data</text>
@@ -17,8 +17,8 @@
 <text x="170.00" y="74.00" font-family="Arial, Helvetica, sans-serif" font-size="9" text-anchor="start" font-weight="bold" font-style="normal" fill="#1A1A1A">History-null test</text>
 <text x="170.00" y="85.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="start" font-weight="normal" font-style="normal" fill="#595959">earlier windows as the null</text>
 <polyline points="312.00,77.00 329.50,77.00" fill="none" stroke="#595959" stroke-width="1.0" marker-end="url(#h595959)" stroke-linejoin="miter"/>
-<text x="336.00" y="74.00" font-family="Arial, Helvetica, sans-serif" font-size="9" text-anchor="start" font-weight="bold" font-style="normal" fill="#006C6C">H2</text>
-<text x="336.00" y="85.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="start" font-weight="normal" font-style="normal" fill="#1A1A1A">false alarms</text>
+<text x="336.00" y="74.00" font-family="Arial, Helvetica, sans-serif" font-size="9" text-anchor="start" font-weight="bold" font-style="normal" fill="#006C6C">Stability</text>
+<text x="336.00" y="85.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="start" font-weight="normal" font-style="normal" fill="#1A1A1A">fewer false alarms</text>
 <polyline points="0.00,94.00 418.00,94.00" fill="none" stroke="#BFBFBF" stroke-width="0.5" stroke-linejoin="miter"/>
 <text x="0.00" y="113.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="start" font-weight="normal" font-style="normal" fill="#1A1A1A">a full permutation test needs</text>
 <text x="0.00" y="123.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="start" font-weight="normal" font-style="normal" fill="#1A1A1A">many model fits</text>
@@ -26,8 +26,8 @@
 <text x="170.00" y="113.00" font-family="Arial, Helvetica, sans-serif" font-size="9" text-anchor="start" font-weight="bold" font-style="normal" fill="#1A1A1A">ASPT</text>
 <text x="170.00" y="124.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="start" font-weight="normal" font-style="normal" fill="#595959">stops once the result is clear</text>
 <polyline points="312.00,116.00 329.50,116.00" fill="none" stroke="#595959" stroke-width="1.0" marker-end="url(#h595959)" stroke-linejoin="miter"/>
-<text x="336.00" y="113.00" font-family="Arial, Helvetica, sans-serif" font-size="9" text-anchor="start" font-weight="bold" font-style="normal" fill="#006C6C">H3</text>
-<text x="336.00" y="124.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="start" font-weight="normal" font-style="normal" fill="#1A1A1A">cost</text>
+<text x="336.00" y="113.00" font-family="Arial, Helvetica, sans-serif" font-size="9" text-anchor="start" font-weight="bold" font-style="normal" fill="#006C6C">Efficiency</text>
+<text x="336.00" y="124.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="start" font-weight="normal" font-style="normal" fill="#1A1A1A">lower cost</text>
 <polyline points="0.00,133.00 418.00,133.00" fill="none" stroke="#BFBFBF" stroke-width="0.5" stroke-linejoin="miter"/>
 <text x="0.00" y="152.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="start" font-weight="normal" font-style="normal" fill="#1A1A1A">no information on which</text>
 <text x="0.00" y="162.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="start" font-weight="normal" font-style="normal" fill="#1A1A1A">features drifted</text>
@@ -35,6 +35,6 @@
 <text x="170.00" y="152.00" font-family="Arial, Helvetica, sans-serif" font-size="9" text-anchor="start" font-weight="bold" font-style="normal" fill="#1A1A1A">TreeSHAP ranking</text>
 <text x="170.00" y="163.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="start" font-weight="normal" font-style="normal" fill="#595959">after every alarm</text>
 <polyline points="312.00,155.00 329.50,155.00" fill="none" stroke="#595959" stroke-width="1.0" marker-end="url(#h595959)" stroke-linejoin="miter"/>
-<text x="336.00" y="152.00" font-family="Arial, Helvetica, sans-serif" font-size="9" text-anchor="start" font-weight="bold" font-style="normal" fill="#006C6C">H4</text>
-<text x="336.00" y="163.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="start" font-weight="normal" font-style="normal" fill="#1A1A1A">attribution</text>
+<text x="336.00" y="152.00" font-family="Arial, Helvetica, sans-serif" font-size="9" text-anchor="start" font-weight="bold" font-style="normal" fill="#006C6C">Localisation</text>
+<text x="336.00" y="163.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="start" font-weight="normal" font-style="normal" fill="#1A1A1A">feature ranking</text>
 <polyline points="0.00,172.00 418.00,172.00" fill="none" stroke="#1A1A1A" stroke-width="1.0" stroke-linejoin="miter"/></svg>

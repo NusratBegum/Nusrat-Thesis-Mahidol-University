@@ -569,7 +569,7 @@
         \chapter*{Acknowledgements}
 	\thispagestyle{myheadings}
   	\markright{\footnotesize\hfil\thepage}
-	\addcontentsline{toc}{chapter}{ACKNOWLEDGEMENTS}
+	\phantomsection\addcontentsline{toc}{chapter}{ACKNOWLEDGEMENTS}
 	%\linespacing{1.3}
         #1\mbox{}\newline\newline\mbox{}\hfill\@candidate
 \fi
@@ -587,7 +587,7 @@
 \else
 	%\titlepage
 	\newpage
-	\addcontentsline{toc}{chapter}{ABSTRACT}
+	\phantomsection\addcontentsline{toc}{chapter}{ABSTRACT}
 	\@abstractbox
       	%\null\vfil
 	    \noindent\sloppy
@@ -830,7 +830,7 @@
 		\pagestyle{figurecontinued}
 	       	\thispagestyle{myheadings}
 	       	\markright{\footnotesize\hfil\thepage}
-		\addcontentsline{toc}{chapter}{\listfigurename}
+		\phantomsection\addcontentsline{toc}{chapter}{\listfigurename}
 		\@starttoc{lof} % must go after addcontentsline
 		\if@restonecol\twocolumn\fi
 	\fi
@@ -849,7 +849,7 @@
 	\pagestyle{tablecontinued}
        	\thispagestyle{myheadings}
        	\markright{\footnotesize\hfil\thepage}
-	\addcontentsline{toc}{chapter}{\listtablename}
+	\phantomsection\addcontentsline{toc}{chapter}{\listtablename}
 	\@starttoc{lot}%
 	\if@restonecol\twocolumn\fi
 \fi
@@ -861,7 +861,7 @@
 	\renewcommand{\@althead}{\hspace{0.25\textwidth}LIST OF ABBREVIATIONS~(cont.)\hfil}% running head of its later pages
 	\thispagestyle{myheadings}
 	\markright{\footnotesize\hfil\thepage}
-	\addcontentsline{toc}{chapter}{LIST OF ABBREVIATIONS}
+	\phantomsection\addcontentsline{toc}{chapter}{LIST OF ABBREVIATIONS}
 	#1
 \fi
 }
@@ -870,7 +870,7 @@
   \if@draftmode\else\newpage\mbox{}\vskip 9cm
   \renewcommand{\@althead}{\@facgradstud\hfil\@degree\ (\@subject)\ / }
   \renewcommand{\@appname}{Appendices}
-  \addcontentsline{toc}{chapter}{APPENDICES}
+  \phantomsection\addcontentsline{toc}{chapter}{APPENDICES}
   \begin{center}{\large\bf APPENDICES}\end{center}
   \par\fi
   \setcounter{chapter}{0}%
@@ -882,7 +882,7 @@
   \if@draftmode\else\newpage\mbox{}\vskip 9cm
   \renewcommand{\@althead}{\@facgradstud\hfil\@degree\ (\@subject)\ / }
   \renewcommand{\@appname}{Appendix}
-  \addcontentsline{toc}{chapter}{APPENDIX}
+  \phantomsection\addcontentsline{toc}{chapter}{APPENDIX}
   \begin{center}{\large\bf APPENDIX}\end{center}
   \par\fi
   \setcounter{chapter}{0}%
@@ -894,7 +894,7 @@
 
 \renewenvironment{thebibliography}[1]{
 	\chapter*{\bibname}
-	\addcontentsline{toc}{chapter}{\MakeUppercase{\bibname}}
+	\phantomsection\addcontentsline{toc}{chapter}{\MakeUppercase{\bibname}}
 	\markright{\bibname}
 	\renewcommand{\@appname}{}
 	\ifthenelse{\boolean{@natbibmode}}{%
@@ -938,7 +938,7 @@
 	%\linespacing{1.7}
   	\markright{Biography}
 	\label{biography} % last page of thesis
-	\addcontentsline{toc}{chapter}{BIOGRAPHY}
+	\phantomsection\addcontentsline{toc}{chapter}{BIOGRAPHY}
 	\begin{tabbing}
 	{\bf NAME} \hspace{5.5cm}\=\@candidatetitle \@candidate \\
 	{\bf DATE OF BIRTH} \>\@dateofbirth \\
