@@ -1,6 +1,6 @@
 % Main file for Thesis plan, Traditional Format (muthesis2026, PR07284).
 % PR07284 requires 6 mandatory chapters for Thesis Traditional Format.
-\PassOptionsToPackage{hypertexnames=false,hyperfootnotes=false}{hyperref}
+\PassOptionsToPackage{hypertexnames=false,hyperfootnotes=false,pdfa=true}{hyperref}
 \documentclass{muthesis2026}
 \thesisplan
 \usepackage[numbers]{natbib}
@@ -63,16 +63,6 @@
 % Every table float takes its digits (and the thousands comma) from Times as
 % well, in all cells and in the caption.
 \AtBeginEnvironment{table}{\tab@digits\mathcode`\,=\numexpr"6000+\symtabdigits*"100+`\,\relax}
-% Page-number-only running heads per FGS 2026 template format.
-\def\ps@headings{\topskip\@topskipsave\let\@oddfoot\@empty
-  \def\@oddhead{\footnotesize\hfil\thepage}\let\@mkboth\markboth
-  \def\chaptermark##1{\markright{##1}}}
-\pagestyle{headings}
-\def\@abstractbox{\thispagestyle{myheadings}\markright{\footnotesize\hfil\thepage}}
-\def\ps@continued{\topskip\@topskipsave\let\@oddfoot\@empty
-  \def\@oddhead{\footnotesize\hfil\thepage}}
-\let\ps@figurecontinued\ps@continued
-\let\ps@tablecontinued\ps@continued
 \makeatother
 \newcommand{\best}[2]{\multicolumn{1}{B{#1}}{#2}}
 \newcommand{\hd}[1]{\multicolumn{1}{c}{#1}}
@@ -102,7 +92,7 @@
 \bibliographystyle{unsrtnat}
 \bibliography{references}
 
-\appendices
+\appendix
 \input{appendix_impl}
 
 \biography

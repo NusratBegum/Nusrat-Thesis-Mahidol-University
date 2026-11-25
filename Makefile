@@ -7,6 +7,10 @@ main.pdf: main.tex preamble.tex thesis.tex chapters/*.tex abstract.tex acknowled
 	bibtex main >/dev/null
 	$(TEX) main.tex >/dev/null
 	$(TEX) main.tex >/dev/null
+	@if command -v gs >/dev/null 2>&1; then \
+		gs -q -dPDFA=2 -dBATCH -dNOPAUSE -sColorConversionStrategy=RGB -sDEVICE=pdfwrite -dPDFACompatibilityPolicy=1 -sOutputFile=main.pdfa.pdf main.pdf && \
+		mv main.pdfa.pdf main.pdf; \
+	fi
 
 check: main.pdf
 	@n=$$(grep -c "Overfull\|undefined\|^!" main.log); echo "problems: $$n"; test $$n -eq 0

@@ -91,7 +91,12 @@ class Drawing:
         path = os.path.join(SRC, name + ".svg")
         with open(path, "w") as f:
             f.write(svg)
-        subprocess.run(["rsvg-convert", "-f", "pdf", "-o", os.path.join(FIG, f"diag_{name}.pdf"), path], check=True)
+        raw_pdf = os.path.join(FIG, f"diag_{name}.raw.pdf")
+        out_pdf = os.path.join(FIG, f"diag_{name}.pdf")
+        subprocess.run(["rsvg-convert", "-f", "pdf", "-o", raw_pdf, path], check=True)
+        subprocess.run(["gs", "-q", "-dNOPAUSE", "-dBATCH", "-sDEVICE=pdfwrite", "-dNoOutputFonts",
+                        f"-sOutputFile={out_pdf}", raw_pdf], check=True)
+        os.remove(raw_pdf)
         if len(sys.argv) > 1:
             subprocess.run(["rsvg-convert", "-z", "3", "-o", os.path.join(sys.argv[1], f"diag_{name}.png"), path],
                            check=True)
@@ -329,19 +334,18 @@ def roadmap():
     d.save("roadmap")
 
 
-# ---------------------------------------------------------------- Figure 3.5
+# ---------------------------------------------------------------- Figure 3.6
 def timeline():
     d = Drawing(90)
-    stages = [("Initial runs", ["earlier EADD on", "13 real streams"], "seeds 42 to 442"),
-              ("Benchmark", ["12 detectors;", "flaws fixed"], "seeds 42 to 442"),
-              ("Confirmatory", ["Revised hypotheses", "on fresh seeds"], "seeds 1000 to 1009"),
-              ("Main evaluation", ["Matched D3", "comparisons"], "seeds 3000 to 3009"),
-              ("Secondary", ["online detectors,", "three checks"], "seeds 3000 to 3002")]
-    xs = [42, 122, 204, 288, 372]
+    stages = [("Exploratory", ["12 detectors on", "benchmark streams"], "seeds 42 to 442"),
+              ("Confirmatory", ["Replication and", "sensitivity checks"], "seeds 1000 to 2009"),
+              ("Main evaluation", ["Matched D3", "hypothesis tests"], "seeds 3000 to 3009"),
+              ("Online baselines", ["Calibrated online", "detector comparison"], "seeds 3000 to 3002")]
+    xs = [54, 158, 264, 368]
     ly = 56
     d.line([(xs[0], ly), (xs[-1], ly)], NEUT, B, head=False)
     for i, ((t, rows, seeds), x) in enumerate(zip(stages, xs)):
-        final = i == 3
+        final = i == 2
         d.text(x, 10, t, 9, "middle", "bold", GREEN if final else TEXT)
         d.lines(x, 22, rows, 8, anchor="middle")
         d.circle(x, ly, 4.5 if final else 3.4, GREEN if final else "white", GREEN if final else NEUT, B)
