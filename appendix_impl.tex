@@ -50,7 +50,7 @@ After an alarm & the reference is replaced by the 200 samples of the current win
 \addlinespace
 Alarm rule & out-of-fold AUC (stratified 5-fold cross-validation) at least $\tau = 0.7$ and rejection by ASPT at $\alpha = 0.05$ \\
 \addlinespace
-Null distribution & AUCs of earlier 200-sample windows of the same stream against the reference, one window start every 10 samples, from at most the newest 5,000 samples since the last alarm, drawn in random order; each null AUC uses the same 5-fold cross-validation as the observed AUC. \\
+Null distribution & AUC values of earlier 200-sample windows of the same stream against the reference, one window start every 10 samples, from at most the newest 5,000 samples since the last alarm, drawn in random order. Each null AUC uses the same 5-fold cross-validation as the observed AUC. \\
 \addlinespace
 ASPT & at most 199 draws, $B_{\min} = 10$; early rejection when no draw among the first $i$ reaches the observed AUC and $1/(i+1) \leq \alpha/3$; early acceptance when, after at least $B_{\min}$ draws, more than a fraction $2\alpha$ of them reach it; otherwise rejection when $p \leq 2\alpha/3$. \\
 \addlinespace
