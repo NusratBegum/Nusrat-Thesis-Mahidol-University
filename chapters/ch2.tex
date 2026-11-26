@@ -53,7 +53,7 @@ To prevent repeated window tests from accumulating false alarms across a stream,
 \label{sec:lit-c2st}
 Classifier-based (discriminative) detectors train an auxiliary classifier to separate reference samples from current samples \citep{LopezPazOquab2017, Pan2020}, where separation meaningfully above chance ($\mathrm{AUC} \approx 0.5$) indicates distribution shift \citep{Pan2020, Qian2021}. Using only window provenance labels, \citet{LopezPazOquab2017} formalised the classifier two-sample test (C2ST) with a binomial test on held-out accuracy, while permutation tests calibrate rank statistics such as AUC \citep{Good2005}. Recent batch extensions replace $p$-values with anytime-valid e-values in E-C2ST \citep{EC2ST2024} or use contrastive learning via maximum concept discrepancy \citep{MCD2024}, while production monitoring libraries deploy domain classifiers using fixed AUC bands, nonparametric probability tests or constrained localisation tests \citep{Pan2020, Qian2021, NannyML, AlibiDetect}.
 
-In the streaming setting, D3 \citep{Gozuacik2019} trains logistic regression between a sliding reference and the current window and signals drift at $\mathrm{AUC} \geq 0.7$ without a statistical test or feature attribution, whereas Margin Density Drift Detection (MD3) tracks samples near a classifier's decision margin using heuristic standard-deviation thresholds \citep{Sethi2017}. Unlike the statistical distance tests reviewed in Section~\ref{sec:lit-statistical}, tree-ensemble classifier two-sample tests evaluate all features jointly and capture nonlinear interactions without choosing a kernel, though they require retraining at each check and statistical calibration. Existing batch C2ST variants specify the test without streaming reference maintenance, whereas streaming D3 provides a sliding loop without calibration or explanation. Table~\ref{tab:method-comparison} contrasts univariate PSI and KS approaches with this multivariate discriminative paradigm.
+In the streaming setting, D3 \citep{Gozuacik2019} trains logistic regression between a sliding reference and the current window and signals drift at $\mathrm{AUC} \geq 0.7$ without a statistical test or feature attribution, whereas Margin Density Drift Detection (MD3) tracks samples near a classifier's decision margin using heuristic standard-deviation thresholds \citep{Sethi2017}. Unlike the statistical distance tests reviewed in Section~\ref{sec:lit-statistical}, tree-ensemble classifier two-sample tests evaluate all features jointly and capture nonlinear interactions without choosing a kernel, though they require retraining at each check and statistical calibration. Existing batch C2ST variants specify the test without streaming reference maintenance, whereas streaming D3 provides a sliding loop without calibration or explanation. Table~\ref{tab:method-comparison} contrasts two univariate approaches with this multivariate discriminative approach. The Population Stability Index (PSI) compares binned distributions of a single feature, and a common rule of thumb flags drift when PSI exceeds 0.25 \citep{Yurdakul2018}. The Kolmogorov--Smirnov (KS) test compares cumulative distributions without distributional assumptions and gives exact $p$-values. Both examine one feature at a time, so they miss changes in feature correlations and need a multiple-testing correction when there are many features. A discriminative classifier tests all features jointly and captures interactions, but it must be retrained at every check, its raw AUC has no calibrated threshold, and attributing the drift to features needs an extra step.
 
 \begin{table}[!htbp]
 \centering
@@ -64,11 +64,11 @@ In the streaming setting, D3 \citep{Gozuacik2019} trains logistic regression bet
 \toprule
 Method & Approach & Strengths & Limitations \\
 \midrule
-PSI (Population Stability Index) & Compares binned distributions of single features; rule of thumb $\text{PSI} > 0.25$ \citep{Yurdakul2018} & Simple, interpretable, common in credit scoring \citep{Yurdakul2018} & Univariate only; requires binning; misses feature correlations \\
+PSI & Binned distribution per feature & Simple, interpretable & Univariate, needs binning \\
 \addlinespace
-KS test (Kolmogorov--Smirnov) & Nonparametric test comparing cumulative distributions per feature & No distributional assumptions; exact $p$-values & Univariate only; multiple-testing inflation with many features \\
+KS test & Cumulative distribution per feature & No distributional assumption & Univariate, many tests \\
 \addlinespace
-Discriminative classification & Trains classifier to distinguish old vs.\ new data; uses AUC as drift signal & Multivariate; captures feature interactions; single unified test & Requires classifier training; raw AUC has no calibrated threshold; needs extra attribution step \\
+Discriminative classifier & Classifier AUC between old and new data & Multivariate, feature interactions & Retraining, no calibrated threshold \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -91,7 +91,16 @@ Permutation tests calibrate a C2ST statistic without distributional assumptions 
 
 \section{Autocorrelation and Exchangeability}
 \label{sec:lit-autocorr}
-Standard label-shuffling permutation tests assume exchangeability under $H_0$ \citep{Good2005}. In autocorrelated streams, neighbouring observations correlate even during stationarity, so a consecutive current window wanders farther from the reference than randomly shuffled samples do. Shuffling destroys temporal dependence and yields an artificially narrow null distribution, causing excessive false rejections, as \citet{Chwialkowski2014} demonstrated for kernel two-sample tests and addressed with wild bootstrap resampling. Stream C2ST detectors face the same dependence problem between consecutive windows, yet none of the reviewed streaming detectors adjusts its permutation null using earlier stream windows.
+Standard label-shuffling permutation tests assume exchangeability under $H_0$ \citep{Good2005}. In autocorrelated streams, neighbouring observations correlate even during stationarity, so a consecutive current window wanders farther from the reference than randomly shuffled samples do. Shuffling destroys temporal dependence and yields an artificially narrow null distribution, causing excessive false rejections, as \citet{Chwialkowski2014} demonstrated for kernel two-sample tests and addressed with wild bootstrap resampling. Figure~\ref{fig:autocorr-proof} illustrates this breakdown directly on a stationary AR(1) stream ($\rho = 0.9$, $N_{\mathrm{ref}} = 500$, $N_{\mathrm{cur}} = 200$).
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=\textwidth]{figures/fig_autocorr_proof.pdf}
+    \caption[Autocorrelation breakdown of label-shuffling nulls]{Stationary AR(1) window excursions and resulting label-shuffle versus history-null AUC distributions.}
+    \label{fig:autocorr-proof}
+\end{figure}
+
+In Figure~\ref{fig:autocorr-proof}(a), consecutive 200-sample means wander persistently without drift, whereas shuffling erases those excursions. Consequently, label-shuffling null AUCs in panel~(b) cluster tightly near $0.50$ well below $\tau = 0.7$, rejecting virtually every stationary check, while null windows drawn from the stream's own history match the observed no-drift spread. Stream C2ST detectors face the same dependence problem between consecutive windows, yet none of the reviewed streaming detectors adjusts its permutation null using earlier stream windows.
 
 \section{Drift Explanation and Localisation}
 \label{sec:lit-explanation}
@@ -111,9 +120,9 @@ Table~\ref{tab:family-comparison} compares the reviewed detector families across
 \centering
 \caption[Comparison of drift detection method families]{Comparison of drift detection method families across key properties.}
 \label{tab:family-comparison}
-\footnotesize
+\small
 \setlength{\tabcolsep}{3pt}
-\begin{tabular}{>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{1.7cm}>{\raggedright\arraybackslash}p{1.3cm}>{\raggedright\arraybackslash}p{2.0cm}>{\raggedright\arraybackslash}p{1.6cm}>{\raggedright\arraybackslash}p{1.6cm}}
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{2.7cm}>{\raggedright\arraybackslash}p{1.9cm}>{\raggedright\arraybackslash}p{1.2cm}>{\raggedright\arraybackslash}p{1.8cm}>{\raggedright\arraybackslash}p{1.6cm}>{\raggedright\arraybackslash}p{1.5cm}}
 \toprule
 \raggedright Family & \raggedright Examples & \raggedright Multivariate & \raggedright Needs\newline labels & \raggedright Statistical test & \raggedright Reference & \raggedright Explains features \tabularnewline
 \midrule

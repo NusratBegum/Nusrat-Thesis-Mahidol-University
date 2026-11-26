@@ -3,7 +3,7 @@
 This appendix lists the hyperparameters and settings of EADD used in the final test, so that the runs can be reproduced. The code, experiment logs and analysis scripts are available at \url{https://github.com/NusratBegum/unsupervised-concept-drift-detection}.
 
 \section{Adversarial Classifier (LightGBM)}
-The adversarial classifier uses LightGBM \citep{Ke2017} with the configuration in Table~\ref{tab:lgbm-params}. D3-LightGBM, the version of D3 used in the experiments, uses the same configuration.
+The adversarial classifier uses LightGBM \citep{Ke2017} with the fixed standard tree configuration in Table~\ref{tab:lgbm-params} across all datasets rather than dataset-specific tuning, keeping per-check cost constant across EADD and D3-LightGBM. D3-LightGBM, the LightGBM variant of D3 used in the experiments, uses the exact same configuration. The default binary log-loss metric is not used, because no early stopping is applied.
 
 \begin{table}[!htbp]
 \centering
@@ -19,15 +19,34 @@ Learning rate & 0.1 \\
 Maximum depth & $-1$ (no limit) \\
 Maximum leaves per tree & 31 \\
 Objective & binary classification \\
-Metric & default (binary log-loss; not used, no early stopping) \\
-Verbosity & $-1$ \\
-Threads & 1 (\texttt{n\_jobs=1}) \\
+Threads & 1 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \section{Baseline Settings}
-In the main evaluation, D3 uses logistic regression with the \texttt{liblinear} solver, default L2 penalty ($C = 1.0$) and unscaled stream features, matching the reference implementation. MMD-Online, LSDD-Online and CVM-Online use Alibi Detect defaults (Gaussian RBF kernels for MMD and LSDD, CPU backend, one thread, unscaled stream features) calibrated with an expected run time of 2,500 samples, window size 50, 500 reference samples and 25,000 bootstrap draws (100,000 for CVM-Online).
+In the main evaluation, D3 uses logistic regression with the liblinear solver, default L2 penalty ($C = 1.0$) and unscaled stream features, matching the reference implementation. MMD-Online, LSDD-Online and CVM-Online use Alibi Detect defaults (Gaussian RBF kernels for MMD and LSDD, CPU backend, one thread, unscaled stream features) calibrated with an expected run time of 2,500 samples, window size 50, 500 reference samples and 25,000 bootstrap draws (100,000 for CVM-Online). The six benchmark detectors of \citet{Lukats2024} use the settings in Table~\ref{tab:benchmark-settings}, each with 500 reference samples.
+
+\begin{table}[!htbp]
+\centering
+\caption[Benchmark detector settings]{Settings of the six benchmark detectors.}\label{tab:benchmark-settings}
+\small
+\begin{tabular}{ll}
+\toprule
+Detector & Settings \\
+\midrule
+BNDM & depth 3, constant 1.0, threshold 0.5 \\
+CSDDM & 2 clusters, confidence 0.01, feature proportion 0.1 \\
+IBDD & 20 permutations, interval 50, 1 standard deviation \\
+OCDD & RBF kernel, $\nu = 0.5$, threshold 0.3 \\
+SPLL & 2 clusters, threshold 0.05 \\
+UDetect & 25 training windows of 500 samples \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Execution Environment and Runtime}
+All experiments executed on CPU without GPU acceleration (Apple~M4 workstation, 16\,GB unified memory, macOS; Section~\ref{sec:implementation}) using single-threaded detector workers (one thread for LightGBM and for PyTorch in Alibi Detect), parallelised only across independent random seeds (up to ten processes). In matched sequential 4-stream INSECTS timing benchmarks reported in Chapter~\ref{chap:results}, baseline 5-fold LightGBM checks without permutation testing required $116\text{ s}$ per run, ASPT reduced history-null runtime from $569\text{ s}$ to $322\text{ s}$ per run (seeds 42 and 142), and label-shuffling ASPT reduced runtime from $453\text{ s}$ to $210\text{ s}$ per run.
 
 \section{Windowing, Testing and Attribution}
 Table~\ref{tab:eadd-settings} lists the remaining settings of EADD used in the main evaluation.
@@ -36,25 +55,20 @@ Table~\ref{tab:eadd-settings} lists the remaining settings of EADD used in the m
 \centering
 \caption[Windowing, test and attribution settings]{Windowing, test and attribution settings of EADD in the main evaluation.}\label{tab:eadd-settings}
 \small
-\begin{tabular}{>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}p{10.1cm}}
+\begin{tabular}{ll}
 \toprule
 Setting & Value \\
 \midrule
-Reference window & 500 samples, a uniform random sample of all samples since the last alarm, maintained with reservoir sampling (Algorithm~R) \citep{Vitter1985}; a sample is offered to the reservoir only when it leaves the current window. \\
-\addlinespace
-Current window & the newest 200 samples \\
-\addlinespace
-Check interval & every 50 samples; each seed starts the stream at a random offset of 0--49 samples \\
-\addlinespace
-After an alarm & the reference is replaced by the 200 samples of the current window and filled up to 500 with the next 300 samples; the current window is emptied and refilled, so the next check is made 500 samples after the alarm; the history of the permutation test restarts from the same 200 samples \\
-\addlinespace
-Alarm rule & out-of-fold AUC (stratified 5-fold cross-validation) at least $\tau = 0.7$ and rejection by ASPT at $\alpha = 0.05$ \\
-\addlinespace
-Null distribution & AUC values of earlier 200-sample windows of the same stream against the reference, one window start every 10 samples, from at most the newest 5,000 samples since the last alarm, drawn in random order. Each null AUC uses the same 5-fold cross-validation as the observed AUC. \\
-\addlinespace
-ASPT & at most 199 draws, $B_{\min} = 10$; early rejection when no draw among the first $i$ reaches the observed AUC and $1/(i+1) \leq \alpha/3$; early acceptance when, after at least $B_{\min}$ draws, more than a fraction $2\alpha$ of them reach it; otherwise rejection when $p \leq 2\alpha/3$. \\
-\addlinespace
-Feature attribution & TreeSHAP on a LightGBM model with the settings of Table~\ref{tab:lgbm-params}, trained on $W_{\mathrm{ref}} \cup W_{\mathrm{cur}}$ after each alarm; features ranked by normalised mean absolute SHAP value \\
+Reference window & 500 samples, reservoir sampling \\
+Current window & 200 newest samples \\
+Check interval & 50 samples, random start offset 0--49 \\
+After an alarm & next check after 500 samples \\
+Alarm rule & $\mathrm{AUC} \geq 0.7$ and ASPT rejects at $\alpha = 0.05$ \\
+Null windows & 200 samples, one start every 10, newest 5,000 samples \\
+ASPT & $B_{\min} = 10$, at most 199 draws, cutoff $2\alpha/3$ \\
+Feature attribution & TreeSHAP, mean absolute SHAP value \\
 \bottomrule
 \end{tabular}
 \end{table}
+
+The reference is a uniform random sample of all samples since the last alarm, kept with Algorithm~R \citep{Vitter1985}, and a sample is offered to the reservoir only when it leaves the current window. After an alarm, the reference is replaced by the 200 samples of the current window and filled up to 500 with the next 300 samples, and the current window is then refilled, so the next check comes 500 samples after the alarm. The history of the permutation test restarts from the same 200 samples. The AUC is the out-of-fold AUC of stratified 5-fold cross-validation, and each null AUC compares an earlier window with the reference using the same cross-validation, with the windows drawn in random order. ASPT rejects early when none of the first $i$ draws reaches the observed AUC and $1/(i+1) \leq \alpha/3$, accepts early when, after at least $B_{\min}$ draws, more than a fraction $2\alpha$ of them reach it, and otherwise rejects when $p \leq 2\alpha/3$. TreeSHAP uses a LightGBM model with the settings of Table~\ref{tab:lgbm-params}, trained on $W_{\mathrm{ref}} \cup W_{\mathrm{cur}}$ after each alarm, and ranks the features by their normalised mean absolute SHAP value.
