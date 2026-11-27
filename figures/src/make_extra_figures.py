@@ -1,4 +1,5 @@
-"""Generate clean, PDF/A-ready visual proof and summary figures for Chapters 2 and 4."""
+"""Generate clean, PDF/A-ready visual proof figures for Chapters 2 and 4.
+The Chapter 4 bar charts are drawn by make_ch4_figures.py; the older versions below are kept only for reference."""
 
 import os
 import subprocess
@@ -267,8 +268,10 @@ def fig_slow_drift_proof():
         gap = np.where(np.diff(t) > 100)[0] + 1
         td, ad = np.array(tr["d3_t"], float), np.array(tr["d3_auc"], float)
         gd = np.where(np.diff(td) > 100)[0] + 1
-        ax.plot(np.insert(td, gd, np.nan), np.insert(ad, gd, np.nan), color=BLUE, ls="--", lw=0.9)
-        ax.plot(np.insert(t, gap, np.nan), np.insert(a, gap, np.nan), color=GREEN, lw=1.1)
+        # a small marker at every check: each point is one test of the detector
+        ax.plot(np.insert(td, gd, np.nan), np.insert(ad, gd, np.nan), color=BLUE, ls="--", lw=0.8,
+                marker="s", ms=1.8, mfc="white", mew=0.5)
+        ax.plot(np.insert(t, gap, np.nan), np.insert(a, gap, np.nan), color=GREEN, lw=0.9, marker="o", ms=1.8, mew=0)
         ax.plot(tr["d3_det"], [ad[list(td).index(d)] for d in tr["d3_det"]], ls="none", marker="s", ms=4.5,
                 mfc="white", mec=BLUE, mew=1, zorder=4)
         ax.plot(tr["eadd_det"], [a[list(t).index(d)] for d in tr["eadd_det"]], ls="none", marker="o", ms=5,
@@ -285,8 +288,8 @@ def fig_slow_drift_proof():
         ax.set_ylabel("C2ST AUC")
     from matplotlib.lines import Line2D
     from matplotlib.patches import Patch
-    handles = [Line2D([], [], color=GREEN, lw=1.1, marker="o", ms=5, mec="white", label="EADD, Alarm"),
-               Line2D([], [], color=BLUE, ls="--", lw=0.9, marker="s", ms=4.5, mfc="white", label="D3-LightGBM, Alarm"),
+    handles = [Line2D([], [], color=GREEN, lw=1.1, marker="o", ms=5, mec="white", label="EADD Check, Alarm"),
+               Line2D([], [], color=BLUE, ls="--", lw=0.9, marker="s", ms=4.5, mfc="white", label="D3-LightGBM Check, Alarm"),
                Line2D([], [], color=GREY, ls=":", lw=0.8, label=r"$\tau$ = 0.7"),
                Line2D([], [], color=INK, ls="--", lw=0.8, label="Drift Point"),
                Patch(color="#F2F2F2", label="Transition")]
@@ -371,12 +374,6 @@ if __name__ == "__main__":
     only = set(sys.argv[1:])
     if not only or "autocorr" in only:
         fig_autocorr_proof()
-    if not only or "ablation" in only:
-        fig_ablation_components()
     if not only or "slow" in only:
         fig_slow_drift_proof()
-    if not only or "h2" in only:
-        fig_h2_ablation()
-    if not only or "h4" in only:
-        fig_h4_univariate()
     print("Generated selected figures cleanly.")

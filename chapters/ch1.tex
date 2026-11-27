@@ -1,7 +1,7 @@
 \chapter{Introduction} \label{chap:intro}
 
 \section{Background and Significance}
-Monitoring deployed models and their input data is part of machine learning operations (MLOps) \citep{Kreuzberger2023}. Over time, the distribution of the input features, the label distribution or the relationship between inputs and outputs can change \citep{Lu2018, Gama2014, Webb2016}. Such changes can degrade model performance without raising software errors \citep{Sculley2015, Bayram2022}. This thesis focuses on detecting changes in the input distribution when task labels are delayed or unavailable.
+Monitoring deployed models and their input data is part of machine learning operations (MLOps) \citep{Kreuzberger2023}. Over time, the distribution of the input features, the label distribution or the relationship between inputs and outputs can change \citep{Lu2018, Gama2014, Webb2016}. Such changes can degrade model performance without raising software errors \citep{Sculley2015, Bayram2022}. Practitioners report monitoring as one of the hardest parts of running a deployed model \citep{Paleyes2022, Shankar2024}. This thesis focuses on detecting changes in the input distribution when task labels are delayed or unavailable.
 
 The practical consequences are well documented. \citet{Vela2022} observed temporal degradation in standard models across four sectors, including healthcare, even on data selected to contain no abrupt changes. \citet{NestorEtAl2019} found that prediction quality declined on later patient cohorts within the same hospital system. In practice, a drift alert can prompt an investigation into changes in the input pipeline, the population or data quality.
 
@@ -9,7 +9,7 @@ Statistical methods use tests such as Kolmogorov--Smirnov (KS) or kernel statist
 
 The classifier two-sample test (C2ST) uses an auxiliary classifier to distinguish reference from current observations \citep{LopezPazOquab2017}. Adversarial validation uses the same classification idea to diagnose dataset shift \citep{Pan2020}. The classifier uses window membership as its label. The Discriminative Drift Detector (D3) applies this approach to streams \citep{Gozuacik2019} and is a candidate baseline identified by \citet{Lukats2024}. D3 raises an alarm when the area under the receiver operating characteristic curve (AUC) reaches a fixed threshold. Its short adjacent windows can move together during slow drift, and the alarm does not include a ranking of the features that distinguished the windows.
 
-A calibrated decision rule turns classifier separation into a statistical test. Permutation tests based on window labels require exchangeability under the null, an assumption that temporal dependence can violate \citep{Good2005}. Sequential Monte Carlo methods can reduce the number of null draws \citep{BesagClifford1991, Gandy2009}. SHapley Additive exPlanations (SHAP) have been used to rank the inputs that distinguish datasets or influence a deployed model's predictions \citep{Lundberg2017, Maggio2021, Mougan2025}. TRIPODD studies how feature interactions affect model risk, using labelled outcomes and sampled feature permutations to account for possible subsets \citep{TRIPODD2024}. The present study combines a reservoir reference, a history-based confirmation test with sequential stopping and a ranking of the features used by the window classifier.
+A calibrated decision rule turns classifier separation into a statistical test. Permutation tests based on window labels require exchangeability under the null, an assumption that temporal dependence can violate \citep{Good2005}. Sequential Monte Carlo methods can reduce the number of null draws \citep{BesagClifford1991, Gandy2009}. SHapley Additive exPlanations (SHAP) have been used to rank the inputs that distinguish datasets or influence a deployed model's predictions \citep{Lundberg2017, Maggio2021, Mougan2025}. \citet{TRIPODD2024} propose TRIPODD, which tests whether the risk of a trained model has changed and attributes the change to features and their interactions, and which needs labelled outcomes. The present study combines a reservoir reference, a history-based confirmation test with sequential stopping and a ranking of the features used by the window classifier.
 
 \section{Research Objectives}
 The thesis proposal set the goal of investigating adversarial validation as a feature drift detection technique. The objectives of this thesis are:
@@ -28,21 +28,23 @@ The study focuses on changes in $P(X)$ in numerical streams. Changes confined to
 \section{Assumptions}
 This study relies on three assumptions:
 \begin{enumerate}
-    \item After startup or a reset, the reference needs enough observations from the current regime to represent it before the next shift.
-    \item Under no drift, earlier windows with comparable temporal dependence provide an empirical reference for the observed AUC. The validity checks in Chapter~\ref{chap:methodology} assess this approximation.
-    \item Injected drift locations are known. Documented INSECTS transitions serve as scoring landmarks, including on streams that also evolve between landmarks \citep{Souza2020, Lukats2024}.
+    \item After startup or a reset, the reference needs enough observations from the current regime to represent it before the next shift. Two shifts close together can therefore be missed.
+    \item Under no drift, earlier windows with comparable temporal dependence provide an empirical reference for the observed AUC. The validity checks in Chapter~\ref{chap:methodology} measure how often the test rejects when no drift is present.
+    \item Injected drift locations are known. Documented INSECTS transitions serve as scoring landmarks, including on streams that also evolve between landmarks \citep{Souza2020, Lukats2024}. On those streams, an alarm between two landmarks is counted as false even if the data did change.
 \end{enumerate}
 
 \section{Definitions of Terms}
 \begin{description}
-    \item[Feature drift:] A change over time in the marginal input distribution $P(X)$. In pure covariate shift, also called virtual drift, $P(y \mid X)$ remains stable \citep{Shimodaira2000}.
+    \item[Feature drift:] A change over time in the marginal input distribution $P(X)$, whether or not $P(y \mid X)$ also changes. When $P(y \mid X)$ stays the same, the change is called covariate shift or virtual drift \citep{Tsymbal2004, Shimodaira2000}.
     \item[Concept drift:] In the narrow sense, a change in the conditional distribution $P(y \mid X)$. More broadly, any change in the joint distribution $P(X, y)$ \citep{Gama2014, Lu2018}.
-    \item[Classifier two-sample test (C2ST):] A hypothesis test assessing whether two samples originate from the same distribution based on classification separability \citep{LopezPazOquab2017}.
+    \item[Drift point:] The first sample of a stream that comes from the new distribution. Slow drift means gradual or incremental drift, in which the move to the new distribution takes many samples.
+    \item[Classifier two-sample test (C2ST):] A hypothesis test of whether two samples come from the same distribution, based on how well a classifier can tell them apart \citep{LopezPazOquab2017}.
     \item[Adversarial validation:] Training a classifier to distinguish two datasets and using held-out performance to assess separation \citep{Pan2020}. A specified null and decision rule turn this approach into a formal C2ST.
-    \item[Reference window and current window:] The baseline sample $W_{\mathrm{ref}}$ and recent sample $W_{\mathrm{cur}}$ compared at each check. A sliding reference retains observations directly preceding $W_{\mathrm{cur}}$, whereas a reservoir reference maintains a uniform sample of observations since the previous alarm.
-    \item[AUC:] Area under the receiver operating characteristic curve for distinguishing the two windows. An AUC of $0.5$ corresponds to chance-level ranking.
+    \item[Reference window and current window:] The baseline sample $W_{\mathrm{ref}}$ and the most recent sample $W_{\mathrm{cur}}$ that a detector compares at each check. A sliding reference holds the samples just before $W_{\mathrm{cur}}$, whereas a reservoir reference holds a uniform random sample of the data seen since the last alarm \citep{Vitter1985}.
+    \item[AUC:] Area under the receiver operating characteristic curve for distinguishing the two windows. It equals the probability that a randomly chosen current sample receives a higher score than a randomly chosen reference sample \citep{HanleyMcNeil1982}, so an AUC of $0.5$ corresponds to chance.
+    \item[Autocorrelation:] Dependence between consecutive samples of a stream. In a first-order autoregressive stream, AR(1), each sample is a fraction $\rho$ of the previous one plus new noise.
     \item[Permutation test and history null:] A permutation test evaluates a statistic against rearrangements allowed under the null. EADD instead estimates its null scores using earlier windows from the same stream.
-    \item[Recall:] The proportion of drift points matched by an alarm within post-drift tolerance $T$, set to $T = 500$ samples for abrupt, recurring and INSECTS drifts and $T = 1{,}500$ samples for gradual and incremental synthetic and injected drifts.
+    \item[Recall:] The proportion of drift points matched by an alarm within a tolerance of $T$ samples after the drift point, with $T = 500$ for abrupt and recurring drift and for the INSECTS streams, and $T = 1{,}500$ for gradual and incremental drift.
     \item[Mean time to detection (MTD):] Mean delay across drift points, using the first matching alarm and assigning $T$ to each miss.
     \item[False alarm (FA):] An unmatched alarm, including an additional alarm for a drift point already matched. On stationary streams every alarm is counted and the rate is reported per $10{,}000$ samples.
 \end{description}
@@ -57,6 +59,7 @@ This thesis makes the following contributions:
 
     \item A finite adaptive sequential permutation test (ASPT) for evaluating the earlier-window null scores, with an empirical comparison of its computational cost and detection performance against the full test.
 
-    \item A comparative evaluation on synthetic and real data streams, including component ablations and a comparison of feature rankings against known feature changes.
+    \item A comparative evaluation on synthetic and real data streams, including comparisons that add the components of EADD one at a time and a comparison of feature rankings against known feature changes.
 \end{enumerate}
+An earlier version of EADD was published in \citet{Begum2026JCSSE}. The evaluation in this thesis uses corrected components and new streams, and it supersedes the results reported there.
 \end{samepage}

@@ -160,56 +160,6 @@ def diamond(d, cx, cy, hw, hh, label):
     d.text(cx, cy + 3, label, 8.5, "middle")
 
 
-def pipeline():
-    d = Drawing(356)
-    cx = 170
-    d.rect(cx - 116, 2, 232, 20, "white", NEUT)
-    d.text(cx, 15.5, "Data Stream, Checked Every 50 Samples",
-           8.5, "middle")
-    wy, wh = 38, 40
-    d.ref(cx - 140, wy, 132, wh)
-    d.text(cx - 133, wy + 14, "Reservoir Reference " + Wr(9, BLUE), 9, weight="bold", fill=BLUE)
-    d.lines(cx - 133, wy + 28, ["500 Samples since the Last Alarm"], 8)
-    d.cur(cx + 8, wy, 132, wh)
-    d.text(cx + 15, wy + 14, "Current Window " + Wc(9, "white"), 9, weight="bold", fill="white")
-    d.lines(cx + 15, wy + 28, ["200 Newest Samples"], 8, fill="white")
-    for x, c in ((cx - 74, BLUE), (cx + 74, GREEN)):
-        d.line([(x, 22), (x, wy - 0.5)], NEUT)
-        d.line([(x, wy + wh), (x, 95.5)], c)
-    d.rect(cx - 140, 96, 280, 32)
-    d.text(cx, 109, "LightGBM C2ST", 8.5, "middle", "bold")
-    d.text(cx, 121, Wr(8.5) + " vs " + Wc(8.5) + ", 5-Fold AUC", 8.5, "middle")
-    d.line([(cx, 128), (cx, 139.5)], TEXT)
-    diamond(d, cx, 158, 62, 18, 'AUC ≥ <tspan font-style="italic">τ</tspan> = 0.7?')
-    d.line([(cx, 176), (cx, 191.5)], TEXT)
-    d.text(cx + 4, 187, "Yes", 8, fill=NEUT)
-    d.rect(cx - 140, 192, 280, 42)
-    d.text(cx, 210, "ASPT with the History Null", 8.5, "middle", "bold")
-    d.text(cx, 222.5, "At Most 199 Permutations", 8.5, "middle")
-    d.line([(cx, 234), (cx, 245.5)], TEXT)
-    diamond(d, cx, 264, 72, 18, 'Reject ' + sub("H", "0", 8.5) + ' at <tspan font-style="italic">α</tspan> = 0.05?')
-    d.line([(cx, 282), (cx, 292.5)], TEXT)
-    d.text(cx + 4, 290, "Yes", 8, fill=NEUT)
-    d.alarm(cx - 32, 293, 64, 18)
-    d.text(cx, 305.5, "Alarm", 9, "middle", "bold", AMBER)
-    for x0, title, rows in ((cx - 144, "TreeSHAP Ranking", ["Features by Mean |SHAP|"]),
-                            (cx + 4, "New Reference", ["Starts from the Last " + Wc(8)])):
-        d.rect(x0, 322, 140, 32)
-        d.text(x0 + 7, 335, title, 9, weight="bold")
-        d.lines(x0 + 7, 347, rows, 8, lead=1.2)
-    d.line([(cx - 12, 311), (cx - 12, 316), (cx - 74, 316), (cx - 74, 321.5)], AMBER)
-    d.line([(cx + 12, 311), (cx + 12, 316), (cx + 74, 316), (cx + 74, 321.5)], AMBER)
-    nx = 368
-    d.rect(nx - 44, 194, 88, 38)
-    d.text(nx, 207, "No Alarm", 9, "middle", "bold")
-    d.lines(nx, 220, ["Next Check"], 8, anchor="middle")
-    d.line([(cx + 62, 158), (nx, 158), (nx, 193.5)], NEUT)
-    d.text(cx + 68, 154, "No", 8, fill=NEUT)
-    d.line([(cx + 72, 264), (nx, 264), (nx, 232.5)], NEUT)
-    d.text(cx + 78, 260, "No", 8, fill=NEUT)
-    d.save("pipeline")
-
-
 # ---------------------------------------------------------------- Figure 3.3
 def reference():
     d = Drawing(146)
@@ -319,6 +269,406 @@ def roadmap():
     d.save("roadmap")
 
 
+I = lambda s: f'<tspan font-style="italic">{s}</tspan>'
+
+
+def box(d, x, y, w, h, title, rows=(), fill="white", stroke=NEUT, tfill=TEXT, rfill=TEXT, dash=None, fs=8.5):
+    """Box with a bold centred title and centred detail rows."""
+    d.rect(x, y, w, h, fill, stroke, dash=dash)
+    n = 1 + len(rows)
+    y0 = y + h / 2 - (n - 1) * 5.6 + 3
+    d.text(x + w / 2, y0, title, fs, "middle", "bold", tfill)
+    for i, r in enumerate(rows):
+        d.text(x + w / 2, y0 + 11.2 * (i + 1), r, 8, "middle", fill=rfill)
+
+
+# ---------------------------------------------------------------- data preparation (Section 3.7)
+def glyph(d, x, y, kind, w=36, h=14):
+    """Small sketch of the mean of one feature over time."""
+    rnd = random.Random(7)
+    n = 36
+    if kind == "step":
+        ys = [0.75 if i < 12 else (0.45 if i < 24 else 0.15) for i in range(n)]
+    elif kind == "flat":
+        ys = [0.5 + rnd.uniform(-0.08, 0.08) for _ in range(n)]
+    elif kind == "ar":
+        v, ys = 0.0, []
+        for _ in range(n):
+            v = 0.8 * v + rnd.gauss(0, 0.12)
+            ys.append(0.5 + v)
+    elif kind == "insects":
+        ys = [0.7 - 0.012 * i if i < 18 else 0.2 + 0.01 * (i - 18) for i in range(n)]
+    else:
+        ys = [0.5 + 0.25 * ((i * 37) % 11 - 5) / 5 for i in range(n)]
+    pts = [(x + w * i / (n - 1), y + h * min(max(v, 0), 1)) for i, v in enumerate(ys)]
+    d.line(pts, TEXT, 0.9, head=False)
+
+
+def data_prep():
+    bands = [("Drift at Known Points", [
+                ("Gaussian Generator", "Shift 3 of 10 Features", "step", "Synthetic Drift (4)", "drift", (1, 1)),
+                ("Six Real Datasets", "Shuffle Rows, Then Shift", "step", "Injected Drift (18)", "drift", (1, 1)),
+                ("INSECTS Sensor Data", "Kept in Recorded Order", "insects", "Annotated Drift (4)", "drift", (0, 1))]),
+             ("No Drift", [
+                ("Generator, Real Data", "No Shift, Rows Shuffled", "flat", "General No Drift (8)", "none", (1, 1)),
+                ("AR(1) Simulator", I("ρ") + " from 0.80 to 0.97", "ar", "Autocorrelated (6)", "none", (1, 0))]),
+             ("Drift Unknown", [
+                ("Nine Real Streams", "Kept in Recorded Order", "unknown", "Unannotated (9)", "unknown", (0, 1))])]
+    xs, ws = [0, 100, 248], [94, 140, 94]
+    cx = [358, 392]
+    rh, bh = 26, 20
+    d = Drawing(10)
+    y = 11
+    for x, w, t in zip(xs + cx, ws + [0, 0], ["Source", "Preparation", "Stream Group", "Main", "Benchmark"]):
+        d.text(x + w / 2, y, t, 8.5, "middle", "bold")
+    d.line([(0, y + 5), (W, y + 5)], NEUT, 0.6, head=False)
+    y += 12
+    for band, rows in bands:
+        d.text(0, y + 8, band, 8, weight="bold", fill=NEUT)
+        y += 13
+        for src, prep, g, grp, kind, use in rows:
+            box(d, xs[0] + 0.5, y, ws[0] - 1, bh, src, fs=8)
+            d.rect(xs[1] + 0.5, y, ws[1] - 1, bh)
+            glyph(d, xs[1] + 5, y + 3, g, 28, 14)
+            d.text(xs[1] + 39, y + 13, prep, 8)
+            if kind == "drift":
+                d.rect(xs[2] + 0.5, y, ws[2] - 1, bh, GTINT, GREEN)
+                col = GREEN
+            elif kind == "none":
+                d.ref(xs[2] + 0.5, y, ws[2] - 1, bh)
+                col = BLUE
+            else:
+                d.rect(xs[2] + 0.5, y, ws[2] - 1, bh, "white", NEUT, dash="0.1,2.2")
+                d.e[-1] = d.e[-1].replace("/>", ' stroke-linecap="round"/>')
+                col = NEUT
+            d.text(xs[2] + ws[2] / 2, y + 13.2, grp, 8, "middle", "bold", col)
+            for x0, x1 in ((xs[0] + ws[0], xs[1]), (xs[1] + ws[1], xs[2])):
+                d.line([(x0 + 0.5, y + bh / 2), (x1 - 0.5, y + bh / 2)], NEUT)
+            for c, u in zip(cx, use):
+                if u:
+                    d.circle(c, y + bh / 2, 4.2, GREEN)
+                else:
+                    d.circle(c, y + bh / 2, 4.2, "white", LIGHT)
+            y += rh
+        y += 2
+    d.h = y + 2
+    d.save("data_prep")
+
+
+# ---------------------------------------------------------------- LightGBM classifier (Section 3.4)
+def tree_glyph(d, x, y, flip=False):
+    """Small leaf-wise tree: root, one leaf and a deeper branch."""
+    s = -1 if flip else 1
+    nodes = [(x, y), (x - 13 * s, y + 16), (x + 13 * s, y + 16), (x + 4 * s, y + 32), (x + 22 * s, y + 32)]
+    for a, b in ((0, 1), (0, 2), (2, 3), (2, 4)):
+        d.line([nodes[a], nodes[b]], NEUT, 0.9, head=False)
+    for i, (nx, ny) in enumerate(nodes):
+        leaf = i in (1, 3, 4)
+        d.rect(nx - 4, ny - 4, 8, 8, GTINT if leaf else "white", GREEN if leaf else NEUT, r=4 if not leaf else 1, sw=0.9)
+
+
+def lightgbm():
+    d = Drawing(112)
+    y0 = 18
+    # labelled samples
+    d.text(46, 10, "Labelled Samples", 8.5, "middle", "bold")
+    d.ref(0.5, y0, 92, 30)
+    d.text(46, y0 + 13, Wr(8) + ": Label 0", 8, "middle", fill=BLUE)
+    d.text(46, y0 + 24, "500 Samples", 8, "middle", fill=BLUE)
+    d.cur(0.5, y0 + 36, 92, 30)
+    d.text(46, y0 + 49, Wc(8, "white") + '<tspan fill="white">: Label 1</tspan>', 8, "middle", fill="white")
+    d.text(46, y0 + 60, "200 Samples", 8, "middle", fill="white")
+    d.line([(93, y0 + 33), (113.5, y0 + 33)], NEUT)
+    # trees
+    tx = [140, 196, 288]
+    for i, (x, lab) in enumerate(zip(tx, ["Tree 1", "Tree 2", "Tree 50"])):
+        tree_glyph(d, x, y0 + 14, flip=(i == 1))
+        d.text(x, y0 + 62, lab, 8, "middle")
+    for x in (168, 224, 260):
+        d.text(x, y0 + 34, "+", 10, "middle", "bold", NEUT)
+    d.text(242, y0 + 34, "…", 10, "middle", "bold", NEUT)
+    d.line([(118, y0 + 76), (312, y0 + 76)], NEUT, 0.8, head=True)
+    d.text(215, y0 + 86, "Trees Added in Sequence", 8, "middle", fill=NEUT)
+    d.line([(316, y0 + 33), (329.5, y0 + 33)], NEUT)
+    box(d, 330, y0 + 6, 88, 54, "Score", ["Sum of 50 Trees", "Probability of", "Current Window"], GTINT, GREEN, GREEN)
+    d.save("lightgbm")
+
+
+# ---------------------------------------------------------------- C2ST with 5 folds (Section 3.4)
+def c2st_folds():
+    d = Drawing(118)
+    gx, gy, cw, ch, g = 40, 20, 22, 12, 2
+    d.text(gx + 2.5 * (cw + g), 10, "Five Folds of 700 Samples", 8.5, "middle", "bold")
+    for r in range(5):
+        y = gy + r * (ch + 4)
+        d.text(gx - 4, y + 9, f"Round {r + 1}", 8, "end")
+        for c in range(5):
+            x = gx + c * (cw + g)
+            if c == r:
+                d.rect(x, y, cw, ch, "white", GREEN, r=1, sw=1.2)
+            else:
+                d.rect(x, y, cw, ch, "#D9D9D9", None, r=1)
+    ly = gy + 5 * (ch + 4) + 6
+    d.rect(gx, ly, 10, 7, "#D9D9D9", None, r=1)
+    d.text(gx + 14, ly + 6.5, "Train", 8)
+    d.rect(gx + 50, ly, 10, 7, "white", GREEN, r=1, sw=1.2)
+    d.text(gx + 64, ly + 6.5, "Score", 8)
+    d.line([(gx + 5 * (cw + g) + 2, 56), (175.5, 56)], NEUT)
+    # score densities
+    import math
+    px, py, pw, ph = 182, 24, 112, 56
+    d.text(px + pw / 2, 10, "Out-of-Fold Scores", 8.5, "middle", "bold")
+    def dens(mu, sd):
+        return [(px + pw * i / 60, py + ph - ph * 0.92 * math.exp(-0.5 * ((i / 60 - mu) / sd) ** 2)) for i in range(61)]
+    d.line(dens(0.38, 0.13), BLUE, 1.2, "3,1.6", head=False)
+    d.line(dens(0.64, 0.13), GREEN, 1.2, head=False)
+    d.line([(px, py + ph), (px + pw, py + ph)], TEXT, 0.8, head=False)
+    d.text(px, py + ph + 10, "0", 8, "middle", fill=NEUT)
+    d.text(px + pw, py + ph + 10, "1", 8, "middle", fill=NEUT)
+    d.text(px + pw / 2, py + ph + 10, "Score", 8, "middle", fill=NEUT)
+    d.line([(px + 2, py + ph + 22), (px + 14, py + ph + 22)], BLUE, 1.2, "3,1.6", head=False)
+    d.text(px + 17, py + ph + 25, "Reference", 8)
+    d.line([(px + 62, py + ph + 22), (px + 74, py + ph + 22)], GREEN, 1.2, head=False)
+    d.text(px + 77, py + ph + 25, "Current", 8)
+    d.line([(px + pw + 4, 56), (311.5, 56)], NEUT)
+    box(d, 312, 34, 46, 44, "AUC", ["Ranks of", "Scores"])
+    d.line([(358, 56), (367.5, 56)], NEUT)
+    box(d, 368, 34, 50, 44, "Gate", ["AUC " + "≥ " + I("τ"), "= 0.7"], ATINT, AMBER)
+    d.save("c2st_folds")
+
+
+# ---------------------------------------------------------------- evaluation stages (Section 3.8)
+def eval_stages():
+    stages = [("Stage 1", "Exploratory Benchmark", ["42 Streams", "Seeds 42 to 442 (5)", "EADD and D3 Variants",
+                                                    "6 Benchmark Detectors"], "Explore Components"),
+              ("Stage 2", "Replication", ["35 Streams", "Seeds 1000 to 1009", "and 2000 to 2009",
+                                          "EADD, D3-LightGBM, D3"], "Repeat on New Seeds"),
+              ("Stage 3", "Main Evaluation", ["34 Streams", "Seeds 3000 to 3009", "EADD, EADD Full Test,",
+                                              "D3-LightGBM, D3"], "Test H1 to H4"),
+              ("Stage 4", "Online Comparison", ["34 Streams", "Seeds 3000 to 3002", "MMD-, LSDD- and",
+                                                "CVM-Online"], "Add Online Detectors")]
+    bw, gap, h = 100, 5.5, 110
+    d = Drawing(h + 4)
+    for k, (st, name, rows, purpose) in enumerate(stages):
+        x = k * (bw + gap) + 0.5
+        main = k == 2
+        d.rect(x, 2, bw, h, GTINT if main else "white", GREEN if main else NEUT, sw=1.3 if main else B)
+        d.text(x + bw / 2, 15, st, 8, "middle", fill=NEUT)
+        d.text(x + bw / 2, 26, name, 8, "middle", "bold", GREEN if main else TEXT)
+        d.line([(x + 6, 32), (x + bw - 6, 32)], LIGHT, 0.6, head=False)
+        for i, r in enumerate(rows):
+            d.text(x + bw / 2, 44 + 11 * i, r, 8, "middle")
+        d.line([(x + 6, 87), (x + bw - 6, 87)], LIGHT, 0.6, head=False)
+        d.text(x + bw / 2, 100, purpose, 8, "middle", fill=NEUT)
+        if k:
+            d.line([(x - gap + 0.5, 57), (x - 0.5, 57)], NEUT)
+    d.save("eval_stages")
+
+
+# ---------------------------------------------------------------- full EADD flow (Section 3.4)
+def eadd_flow():
+    d = Drawing(612)
+    bx, bw = 92, 236
+    cx, nx = bx + bw / 2, 392
+    y = 6
+    phases = []
+
+    def step(title, rows=(), kind="plain", h=32):
+        nonlocal y
+        if kind == "ref":
+            d.ref(bx, y, bw, h)
+            box(d, bx, y, bw, h, title, rows, BTINT, None, BLUE)
+        elif kind == "cur":
+            d.cur(bx, y, bw, h)
+            box(d, bx, y, bw, h, title, rows, GREEN, None, "white", "white")
+        elif kind == "alarm":
+            d.alarm(bx + 68, y, bw - 136, h)
+            d.text(cx, y + h / 2 + 3.5, title, 9.5, "middle", "bold", AMBER)
+        else:
+            box(d, bx, y, bw, h, title, rows)
+        top = y
+        y += h
+        return top
+
+    def arrow(gapv=12, color=TEXT, label=None):
+        nonlocal y
+        d.line([(cx, y), (cx, y + gapv - 0.5)], color)
+        if label:
+            d.text(cx + 4, y + gapv - 3, label, 8, fill=NEUT)
+        y += gapv
+
+    def decision(label, hw=126, no_to_loop=True, no_label="No"):
+        nonlocal y
+        cy = y + 16
+        diamond(d, cx, cy, hw, 16, label)
+        if no_to_loop:
+            d.line([(cx + hw, cy), (nx - 0.5, cy)], NEUT, head=False)
+            d.text(cx + hw + 5, cy - 4, no_label, 8, fill=NEUT)
+        y += 32
+        return cy
+
+    p0 = y
+    step("New Sample " + I("x") + '<tspan font-size="6.1" baseline-shift="-1.9">' + I("t") + "</tspan> Arrives",
+         ["One Sample at a Time, No Label, No Scaling"])
+    arrow()
+    decision("Reference Holds 500 Samples?", no_label="No")
+    arrow(label="Yes")
+    phases.append(("Input", p0, y))
+    p1 = y
+    step("Add the Sample to the Current Window " + Wc(8.5, "white"), ["Keeps the 200 Newest Samples"], "cur")
+    arrow()
+    step("Oldest Sample Leaves " + Wc(8.5, BLUE), ["Enters the Reservoir " + Wr(8, BLUE) + " with Probability 500 / "
+                                                 + I("k")], "ref", h=34)
+    arrow()
+    decision("50 Samples since the Last Check?")
+    arrow(label="Yes")
+    phases.append(("Windows", p1, y))
+    p2 = y
+    step("Label " + Wr(8.5) + " as 0 and " + Wc(8.5) + " as 1", ["500 + 200 = 700 Samples"])
+    arrow()
+    step("LightGBM Classifier", ["Stratified 5-Fold Cross-Validation"])
+    arrow()
+    step("Out-of-Fold AUC", ["0.5 Means the Windows Cannot Be Separated"])
+    arrow()
+    decision("AUC ≥ " + I("τ") + " = 0.7?")
+    arrow(label="Yes")
+    phases.append(("Two-Sample Test", p2, y))
+    p3 = y
+    step("History Null", ["Earlier 200-Sample Windows since the Last Alarm"])
+    arrow()
+    step("ASPT", ["Null AUCs Drawn One at a Time, at Most 199"])
+    arrow()
+    decision("Reject " + sub("H", "0", 8.5) + " at " + I("α") + " = 0.05?")
+    arrow(label="Yes")
+    phases.append(("Significance Test", p3, y))
+    p4 = y
+    step("Alarm", kind="alarm", h=22)
+    y += 12
+    ty = y
+    d.line([(cx - 20, ty - 12), (cx - 20, ty - 6), (bx + 56, ty - 6), (bx + 56, ty - 0.5)], AMBER)
+    d.line([(cx + 20, ty - 12), (cx + 20, ty - 6), (bx + bw - 56, ty - 6), (bx + bw - 56, ty - 0.5)], AMBER)
+    box(d, bx, ty, 112, 42, "TreeSHAP Ranking", ["Mean |SHAP| per Feature"])
+    box(d, bx + bw - 112, ty, 112, 42, "Reset", ["New " + Wr(8) + " from the Last " + Wc(8),
+                                                 "Next Check after 500"])
+    y = ty + 42
+    phases.append(("After an Alarm", p4, y))
+    # phase labels on the left
+    for name, a, b in phases:
+        d.rect(0.5, a, 78, b - a - 4, "#F2F2F2", None, r=2)
+        d.text(39, a + 13, name, 8.5, "middle", "bold", NEUT)
+    # every "No" joins the return line to the next sample
+    first_cy = 6 + 16
+    d.line([(nx, y - 21), (nx, first_cy)], NEUT, head=False)
+    d.line([(nx, first_cy), (bx + bw + 0.5, first_cy)], NEUT)
+    d.e.append(f'<text x="{nx + 11}" y="300" font-family="{FONT}" font-size="8" text-anchor="middle" '
+               f'transform="rotate(-90 {nx + 11} 300)" fill="{NEUT}">Wait for the Next Sample</text>')
+    d.h = y + 4
+    d.line([(bx + bw, y - 21), (nx, y - 21)], AMBER, dash="3,2", head=False)
+    d.save("eadd_flow")
+
+
+# ---------------------------------------------------------------- ASPT stopping rules (Section 3.4)
+def aspt_rules():
+    d = Drawing(176)
+    x0, x1, yb, yt = 50, 400, 140, 14
+    X = lambda i: x0 + (x1 - x0) * i / 199
+    Y = lambda c: yb - (yb - yt) * c / 22
+    # early accept: more than 2 alpha = 10 % of the draws reach the observed AUC (from 10 draws on)
+    pts = [(X(10), Y(1)), (X(199), Y(19.9)), (X(199), Y(22)), (X(10), Y(22))]
+    d.e.append('<polygon points="' + " ".join(f"{a:.2f},{b:.2f}" for a, b in pts) + f'" fill="#F2F2F2"/>')
+    d.line([(X(10), Y(1)), (X(199), Y(19.9))], NEUT, 1.0, "3,2", head=False)
+    d.text(X(16), Y(19.4), "Early Accept: Stop, No Alarm", 8.5, weight="bold", fill=NEUT)
+    d.text(X(16), Y(17.4), "More than 10% of Null AUCs Reach the Observed AUC", 8, fill=NEUT)
+    # early reject: no null AUC reaches the observed AUC after 59 draws
+    d.line([(X(59), Y(0)), (X(199), Y(0))], GREEN, 3.2, head=False)
+    d.text(X(62), Y(3.3), "Early Reject: Stop, Alarm", 8.5, weight="bold", fill=GREEN)
+    d.text(X(62), Y(1.3), "No Null AUC Reaches the Observed AUC", 8, fill=GREEN)
+    d.text(X(150), Y(7.2), "Continue Drawing", 8.5, "middle", "bold")
+    d.line([(X(199), yt), (X(199), yb)], TEXT, 0.8, "2,1.6", head=False)
+    d.text(X(199) - 3, yt + 8, "Final Test at " + I("B") + ": " + I("p") + " ≤ 2" + I("α") + "/3", 8, "end")
+    d.line([(x0, yb), (x1 + 8, yb)], TEXT)
+    d.line([(x0, yb), (x0, yt - 6)], TEXT)
+    for i in (0, 10, 59, 100, 199):
+        d.line([(X(i), yb), (X(i), yb + 3)], TEXT, head=False)
+        d.text(X(i), yb + 12, str(i), 8, "middle", fill=NEUT)
+    for c in (0, 10, 20):
+        d.line([(x0 - 3, Y(c)), (x0, Y(c))], TEXT, head=False)
+        d.text(x0 - 5, Y(c) + 3, str(c), 8, "end", fill=NEUT)
+    d.text((x0 + x1) / 2, yb + 26, "Null Draws " + I("i"), 9, "middle")
+    d.e.append(f'<text x="14" y="{(yb + yt) / 2:.1f}" font-family="{FONT}" font-size="9" text-anchor="middle" '
+               f'transform="rotate(-90 14 {(yb + yt) / 2:.1f})" fill="{TEXT}">Null AUCs ≥ Observed '
+               f'<tspan font-style="italic">c</tspan></text>')
+    d.save("aspt_rules")
+
+
+# ---------------------------------------------------------------- TreeSHAP ranking (Section 3.4)
+def treeshap():
+    d = Drawing(112)
+    y, h = 14, 78
+    box(d, 0, y, 96, h, "LightGBM", ["Trained after an Alarm", "on " + Wr(8) + " and " + Wc(8), "700 Samples"])
+    d.line([(96, y + h / 2), (111.5, y + h / 2)], NEUT)
+    # SHAP matrix
+    gx, gy, cs = 112, y, 9.6
+    for r in range(8):
+        for c in range(6):
+            v = [0.9, 0.2, 0.75, 0.1, 0.15, 0.05][c] * (0.8 + 0.4 * ((r * 7 + c * 3) % 5) / 4)
+            g = 255 - int(min(v, 1) * 150)
+            d.rect(gx + c * cs, gy + r * cs, cs, cs, f"rgb({g},{g},{g})", "white", r=0, sw=0.6)
+    d.text(gx + 3 * cs, y + h + 10, "SHAP Values " + I("φ") + '<tspan font-size="5.8" baseline-shift="-1.8">'
+           + I("ij") + "</tspan>", 8, "middle", fill=NEUT)
+    d.line([(gx + 6 * cs, y + h / 2), (191.5, y + h / 2)], NEUT)
+    box(d, 192, y, 92, h, "Feature Score", ["Mean |" + I("φ") + "| over", "the 700 Samples,", "Normalised to Sum 1"])
+    d.line([(284, y + h / 2), (299.5, y + h / 2)], NEUT)
+    # ranked bars
+    bars = [("Feature 1", 0.36), ("Feature 3", 0.30), ("Feature 2", 0.12), ("Feature 5", 0.09), ("Feature 4", 0.07)]
+    for k, (n, v) in enumerate(bars):
+        by = y + 4 + k * 15
+        d.text(342, by + 9, n, 8, "end")
+        d.rect(346, by, v * 190, 10, GREEN if k < 2 else LIGHT, None, r=0)
+    d.text(380, y + h + 10, "Ranking", 8, "middle", fill=NEUT)
+    d.save("treeshap")
+
+
+# ---------------------------------------------------------------- matching of alarms (Section 3.9)
+def metric_match():
+    d = Drawing(118)
+    X = lambda s: 20 + (s - 2000) * 0.031  # samples -> pt
+    T, p1, p2, end = 1500, 5000, 10000, 14000
+    yl = 64
+    for p in (p1, p2):
+        d.rect(X(p), 24, X(p + T) - X(p), 52, GTINT, None, r=0)
+        d.line([(X(p), 14), (X(p), 84)], TEXT, 1.0, "3,2", head=False)
+        d.text(X(p) - 3, 11, "Drift Point " + I("p"), 8, "end")
+        d.text(X(p + T / 2) + 2, 36, "Tolerance " + I("T"), 8, "middle", fill=GREEN)
+    d.line([(X(2000), 84), (X(end), 84)], TEXT)
+    d.text(X(end), 108, "Samples", 8, "end", fill=NEUT)
+    for a, c, lab in ((3200, NEUT, "False Alarm"), (p1 + 450, AMBER, "Matched"), (7800, NEUT, "False Alarm")):
+        d.line([(X(a), 84), (X(a), yl - 4)], c, 1.6, head=False)
+        d.circle(X(a), yl - 6, 3, c)
+        d.text(X(a), 96, lab, 8, "middle", fill=AMBER if c == AMBER else TEXT)
+    d.line([(X(p1), yl + 10), (X(p1 + 450) - 1, yl + 10)], AMBER, 1.0)
+    d.text(X(p1 + 450), 107, "Delay " + I("a") + " − " + I("p"), 8, "middle", fill=AMBER)
+    d.text(X(p2 + T / 2) + 2, yl - 2, "No Alarm", 8, "middle", weight="bold")
+    d.text(X(p2 + T / 2), 96, "Missed: Delay Counted as " + I("T"), 8, "middle")
+    d.save("metric_match")
+
+
+# ---------------------------------------------------------------- statistical analysis (Section 3.10)
+def stats_flow():
+    d = Drawing(58)
+    steps = [("Runs", ["10 Seeds"]), ("Stream Means", ["One per Stream"]),
+             ("Differences", ["EADD vs Other"]), ("One-Sided Test", ["Wilcoxon or TOST"]),
+             ("Holm Correction", ["Then Verdict"])]
+    bw, gap = 74.4, 11.5
+    for k, (t, rows) in enumerate(steps):
+        x = k * (bw + gap)
+        box(d, x + 0.5, 6, bw - 1, 44, t, rows, fs=8.5)
+        if k:
+            d.line([(x - gap + 0.5, 28), (x - 0.5, 28)], NEUT)
+    d.save("stats_flow")
+
+
 if __name__ == "__main__":
-    for f in (overview, pipeline, reference, history_null, roadmap):
+    for f in (overview, reference, history_null, roadmap, data_prep, eadd_flow, aspt_rules, treeshap,
+              metric_match, stats_flow, lightgbm, c2st_folds, eval_stages):
         f()

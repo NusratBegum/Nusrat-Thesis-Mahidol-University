@@ -1,146 +1,229 @@
 \chapter{Research Methodology} \label{chap:methodology}
 
-This chapter presents the conceptual framework, research hypotheses, Enhanced Adversarial Drift Detection (EADD), baseline detectors, evaluation datasets, performance metrics and statistical analysis used in this study. Figure~\ref{fig:overview} gives an overview of EADD.
+This chapter presents the conceptual framework, the research questions and hypotheses, the formal problem, Enhanced Adversarial Drift Detection (EADD) step by step, the baseline detectors, the datasets, the experiment setup, the evaluation metrics and the statistical analysis.
 
-\begin{figure}[!htb]
+\begin{figure}[H]
     \centering
     \includegraphics[width=\linewidth]{figures/diag_overview.pdf}
     \caption[Overview of EADD]{Overview of EADD from the incoming stream to an alarm.}
     \label{fig:overview}
 \end{figure}
 
+EADD turns an incoming stream into a sequence of tests, one every 50 samples. Each new sample enters two windows, a reservoir reference that represents the data since the last alarm and a current window of the newest samples. A classifier two-sample test (C2ST) measures how well a LightGBM classifier separates the two windows. When the separation is large enough, an adaptive sequential permutation test (ASPT) checks it against a null distribution taken from the history of the same stream. Every confirmed alarm reports a ranking of the features that separated the windows and starts a new reference. The overview in Figure~\ref{fig:overview} shows these parts in order, and the rest of the chapter describes each of them, followed by the data and the way the results were evaluated.
+
+\sectionpage
+
 \section{Conceptual Framework}
 \label{sec:framework}
-The study builds on the classifier two-sample test (C2ST) framework on data streams, linking each limitation of sliding-window detection in D3 to one component of EADD and one empirical test (Figure~\ref{fig:roadmap}).
+The study builds on the C2ST applied to data streams, as in D3 \citep{Gozuacik2019}. Chapter~\ref{chap:literature} identified four limitations of D3: its sliding reference follows a slow drift, its fixed AUC threshold ignores dependence between samples, a full permutation test is costly, and an alarm does not say which features changed. The conceptual framework links each limitation to one component of EADD and to the effect that this component is expected to have.
 
-\begin{figure}[!htbp]
+\begin{figure}[H]
     \centering
     \includegraphics[width=\linewidth]{figures/diag_roadmap.pdf}
     \caption[Conceptual framework]{Conceptual framework linking each limitation of D3 to the corresponding EADD component.}
     \label{fig:roadmap}
 \end{figure}
 
-Specifically, a reservoir reference retains pre-drift observations so slow drift accumulates over time, a history null forms valid reference AUC distributions under temporal dependence, an adaptive sequential permutation test (ASPT) reduces resampling cost, and TreeSHAP attribution ranks the features driving each alarm.
+A reservoir reference keeps observations from before a drift, so that slow drift accumulates against the reference. A history null builds the null distribution of the AUC from earlier windows of the same stream, so that the test remains valid when consecutive samples are correlated. ASPT stops the permutation test as soon as the decision is clear, which reduces its cost, and TreeSHAP attribution ranks the features that drive each alarm.
 
+Each link in the framework leads to one hypothesis that can be tested. The reservoir reference is expected to raise recall and shorten the delay on slow drift, which $H_1$ tests against a sliding reference with the same classifier. The history null is expected to lower false alarms on streams whose samples depend on each other, which $H_2$ tests on autocorrelated streams without drift. ASPT is expected to keep the decisions of the full permutation test at a lower cost, which $H_3$ tests as equivalence, and the TreeSHAP ranking is expected to place the shifted features first, which $H_4$ tests against chance. The two components that change detection, the reservoir and the history null, can also be switched on one at a time, so their effects can be separated in the exploratory benchmark.
+
+\sectionpage
 \section{Research Questions and Hypotheses}
 \label{sec:ch3-hypotheses}
-To evaluate whether adversarial validation with these components addresses slow drift, autocorrelation, permutation cost and feature localisation without ground truth labels, the thesis investigates two research questions:
-\begin{enumerate}
-    \item How can an unsupervised classifier two-sample stream detector remain sensitive to slow feature drift without delaying abrupt drift detection or raising excessive false alarms on autocorrelated stationary streams?
-    \item Can an adaptive sequential permutation rule preserve full-test detection performance at lower resampling cost, and does TreeSHAP attribution on the discriminator identify the drifting features at alarm time?
-\end{enumerate}
+A C2ST detector on a stream has to meet two demands at once. It should stay sensitive to slow drift, which builds up over many checks, and it should not raise alarms on streams that do not drift but whose samples depend on each other. D3 meets neither demand fully, because its sliding reference moves along with a slow drift and its fixed threshold treats every window as if its samples were independent. The first research question asks whether these two weaknesses can be removed without slowing the detection of abrupt drift.
+\begin{description}
+    \item[RQ1:] How can an unsupervised C2ST detector on a data stream remain sensitive to slow feature drift without delaying the detection of abrupt drift or raising excessive false alarms on autocorrelated streams without drift?
+\end{description}
 
-Four testable hypotheses translate these questions into the prespecified evaluation design:
+A statistical test at every candidate alarm makes a detector more reliable but also more expensive, because each null draw trains new classifiers. An alarm is also more useful to an analyst when it says which features changed. The second research question concerns these two practical sides of an alarm, its cost and its information.
+\begin{description}
+    \item[RQ2:] Can a sequential stopping rule keep the detection performance of the full permutation test at a lower cost, and does TreeSHAP attribution of the classifier identify the drifting features at alarm time?
+\end{description}
+
+Four hypotheses translate the two questions into tests that the data can support or not. $H_1$ and $H_2$ answer RQ1, and $H_3$ and $H_4$ answer RQ2. Each hypothesis names the comparison, the streams and the measure, and Section~\ref{sec:stats} gives the test and the decision rule for each.
 
 % The hypothesis statements are defined once here and reused verbatim where required.
 \newcommand{\hypHone}{On streams with slow feature drift (gradual or incremental), EADD detects more drift points (higher recall) and detects them sooner (lower mean time to detection) than a sliding reference C2ST with the same classifier (D3-LightGBM), while on abrupt drift its mean time to detection is at most 50 samples higher than that of D3-LightGBM (non-inferiority).}
 \newcommand{\hypHtwo}{On autocorrelated streams without drift, where every alarm is false, EADD raises fewer false alarms than D3.}
 \newcommand{\hypHthree}{With ASPT, recall, mean time to detection and false alarms remain within the prespecified equivalence margins relative to the full permutation test, and fewer permutations are needed.}
 \newcommand{\hypHfour}{At the first detection of each drift point, the TreeSHAP feature attribution of a discriminative drift detector ranks the truly drifting features above chance.}
-\begin{description}
-    \item[$H_1$ (Detection of slow drift):] \hypHone
-    \item[$H_2$ (False alarms):] \hypHtwo
-    \item[$H_3$ (Sequential permutation test):] \hypHthree
-    \item[$H_4$ (Feature attribution):] \hypHfour
-\end{description}
-Although $H_2$ follows the proposal phrasing referring to D3 broadly, D3-LightGBM serves as the primary comparator for both $H_1$ and $H_2$ because it shares EADD's LightGBM classifier and therefore isolates the reservoir reference and history null from classifier choice; original D3 with logistic regression serves as the secondary comparator. General stationary controls without drift are reported descriptively, and $H_4$ is evaluated using EADD's LightGBM discriminator and reservoir reference.
 
+The reservoir reference keeps samples from before a drift, so a slow drift builds up against it, while a sliding reference moves along with the drift and stays close to the current window. D3-LightGBM differs from EADD only in its reference and its decision rule, so it isolates their effect. On abrupt drift both references see the change at once, and EADD is expected to be at most one check interval slower.
+\begin{description}
+    \item[$H_1$:] \hypHone
+\end{description}
+
+The history null is built from earlier windows of the same stream, so it carries the same dependence between samples as the observed window. A fixed threshold, as in D3, does not adjust for this dependence, and on an autocorrelated stream the windows can drift apart by chance often enough to cross it.
+\begin{description}
+    \item[$H_2$:] \hypHtwo
+\end{description}
+
+ASPT stops drawing null windows as soon as the decision is clear. The saving in cost is only useful if the detections stay the same, so $H_3$ is a claim of equivalence with the full test within margins fixed before the main evaluation.
+\begin{description}
+    \item[$H_3$:] \hypHthree
+\end{description}
+
+A classifier that separates two windows relies most on the features in which the windows differ. $H_4$ tests whether the TreeSHAP ranking of that classifier finds the features that were shifted. It is worded for any classifier-based detector, because the ranking does not depend on the reference or the test of EADD.
+\begin{description}
+    \item[$H_4$:] \hypHfour
+\end{description}
+
+All four hypotheses are directional or, for $H_3$, claims of equivalence, and each names its comparator in advance. A hypothesis is supported only if its test in the main evaluation reaches the decision rule fixed before that stage ran; a result in the expected direction that misses the rule counts as not supported. The exploratory benchmark and the replication stage inform the hypotheses but do not decide them.
+
+\sectionpage
 \section{Problem Formulation}
 \label{sec:problem}
-Let $x_1, x_2, \ldots$ with $x_t \in \mathbb{R}^d$ be a stream of feature vectors. Labels, if available, are never given to the detector. This thesis studies feature drift, defined as a change in the marginal feature distribution $P(X)$ \citep{Gama2014, Webb2016}. At a check at time $t$, a detector compares a reference window $W_{\mathrm{ref}}$ of $N_{\mathrm{ref}} = 500$ samples representing the distribution since the last alarm against a current window $W_{\mathrm{cur}}$ of the $N_{\mathrm{cur}} = 200$ newest samples. The detector tests
+Let $x_1, x_2, \ldots$ with $x_t \in \mathbb{R}^d$ be a stream of feature vectors that arrive one at a time. Labels, if the stream has them, are never given to the detector. Feature drift is a change in the marginal feature distribution $P(X)$ \citep{Gama2014, Webb2016}. A drift point $p$ is the first time step at which the samples come from a new distribution: $x_t \sim P_{\mathrm{old}}$ for $t < p$, and the stream moves to $P_{\mathrm{new}}$ from $p$ on.
+
+The way the stream moves to $P_{\mathrm{new}}$ defines the drift pattern \citep{Gama2014}. In abrupt drift, every sample from $p$ on comes from $P_{\mathrm{new}}$. In gradual drift, each sample during a transition of length $L$ comes from $P_{\mathrm{new}}$ with a probability that rises from 0 to 1, so samples of the old and the new distribution are mixed. In incremental drift, the distribution itself moves in small steps over the transition, for example a mean that shifts linearly from its old to its new value. In recurring drift, an earlier distribution returns. In the synthetic and injected streams of this thesis, $L = 1{,}000$ samples, and gradual and incremental drift are referred to jointly as slow drift.
+
+At a check at time $t$, a detector compares a reference window $W_{\mathrm{ref}}$ of $N_{\mathrm{ref}} = 500$ samples, which represents the distribution since the last alarm, with a current window $W_{\mathrm{cur}}$ of the $N_{\mathrm{cur}} = 200$ newest samples. It tests
 \begin{equation}
 H_0: P_{\mathrm{ref}}(X) = P_{\mathrm{cur}}(X) \quad \text{versus} \quad H_1: P_{\mathrm{ref}}(X) \neq P_{\mathrm{cur}}(X)
 \label{eq:drift-test}
 \end{equation}
-and outputs $d_t \in \{0, 1\}$, where $d_t = 1$ signals an alarm. Drift unfolds abruptly from the drift point, gradually via mixed old and new samples, incrementally via continuous mean shifts, or recurrently when a previous distribution returns \citep{Gama2014}. Gradual and incremental transitions in the synthetic and injected streams last 1,000 samples and are referred to jointly as slow drift.
+and outputs $d_t \in \{0, 1\}$, where $d_t = 1$ is an alarm. A good detector raises an alarm soon after every drift point and raises no alarm while the distribution stays the same. Section~\ref{sec:metrics} turns these two goals into the measures recall, mean time to detection (MTD) and false alarms. The sequence $d_1, d_2, \ldots$ of decisions is the only output that these measures use, so every detector in this thesis, whatever its internal statistic, is evaluated in the same way. The time of an alarm is the index of the sample at which the detector raised it, and the delay of a detection is the number of samples between the drift point and that alarm.
 
-\section{The Classifier Two-Sample Test}
-\label{sec:c2st}
-A classifier two-sample test (C2ST) \citep{LopezPazOquab2017} recasts~\eqref{eq:drift-test} as binary classification: samples in $W_{\mathrm{ref}}$ receive label 0 and samples in $W_{\mathrm{cur}}$ receive label 1. A classifier $f$ is trained on the combined 700 labelled samples ($N_{\mathrm{ref}} + N_{\mathrm{cur}}$) using stratified $K$-fold cross-validation so that each sample receives an out-of-fold probability score $\hat{p}_i = f(x_i)$. Following adversarial validation \citep{Pan2020} and D3 \citep{Gozuacik2019}, the test statistic is the out-of-fold area under the receiver operating characteristic curve (AUC),
-\begin{equation}
-\mathrm{AUC} = \frac{1}{N_{\mathrm{ref}} N_{\mathrm{cur}}} \sum_{i \in W_{\mathrm{cur}}} \sum_{j \in W_{\mathrm{ref}}} \left( \mathbb{1}[\hat{p}_i > \hat{p}_j] + \tfrac{1}{2}\,\mathbb{1}[\hat{p}_i = \hat{p}_j] \right),
-\label{eq:auc}
-\end{equation}
-measuring the probability that a random current sample scores higher than a random reference sample. Under $H_0$, separability lies near $0.5$, whereas higher values indicate distribution shift.
-
-D3 alarms whenever AUC reaches $\tau = 0.7$ \citep{Gozuacik2019}. A fixed cutoff does not control Type~I error across different sample sizes, classifiers or temporal dependencies. EADD retains $\tau = 0.7$ as a screening gate matching D3 to avoid running permutations when separation is near chance, although this cutoff imposes a floor on detectable effect size. Section~\ref{sec:history-null} describes the permutation test invoked above $\tau$. Here ``adversarial'' denotes domain classification between two data windows rather than adversarial attacks.
-
-\section{The EADD Detector}
+\sectionpage
+\section{The EADD Detector Framework}
 \label{sec:eadd}
-EADD combines four elements evaluated every 50 stream samples: a LightGBM discriminator \citep{Ke2017}, a reservoir reference \citep{Vitter1985}, a history-null permutation test run via ASPT, and TreeSHAP feature attribution \citep{LundbergInteraction2020}. Figure~\ref{fig:pipeline} illustrates one check. An alarm fires when $\mathrm{AUC} \geq \tau$ and ASPT rejects $H_0$ at $\alpha = 0.05$.
+EADD processes the stream one sample at a time, in the steps shown in Figure~\ref{fig:pipeline}.
 
-\begin{figure}[!htbp]
+\begin{figure}[H]
     \centering
-    \includegraphics[width=\linewidth]{figures/diag_pipeline.pdf}
-    \caption[EADD at one check]{Steps executed by EADD at each 50-sample check.}
+    \includegraphics[height=0.80\textheight,keepaspectratio]{figures/diag_eadd_flow.pdf}
+    \caption[EADD step by step]{Steps of EADD from the arrival of a sample to an alarm and the reset that follows it.}
     \label{fig:pipeline}
 \end{figure}
 
-\subsection{LightGBM Discriminator}
-\label{sec:eadd-classifier}
-EADD employs LightGBM \citep{Ke2017} with 50 trees, learning rate 0.1, maximum 31 leaves, unrestricted depth and single-threaded execution (Appendix~\ref{app:implementation}). Unlike logistic regression in D3, decision trees capture nonlinear boundaries, variance changes and feature interactions without feature scaling. Both the observed AUC and every null AUC use stratified 5-fold cross-validation.
+Every sample updates the two windows. Every 50 samples, a check runs the C2ST, and a check whose AUC passes the threshold goes on to the permutation test. The figure groups the steps into five phases, the input, the windows, the two-sample test, the significance test and what happens after an alarm, and the following subsections describe them in this order. Every ``No'' in the figure ends the processing of the current sample, and EADD waits for the next one.
+
+\subsection{Stream Input}
+\label{sec:input}
+A sample enters EADD as a vector of $d$ numerical features. The detector receives no label and does not scale or transform the features, because tree classifiers are not affected by the scale of a feature. The first 500 samples of a stream, and the first samples after an alarm, fill the reference window before any check is made.
+
+\subsection{Window Setup}
+\label{sec:windows}
+The current window $W_{\mathrm{cur}}$ holds the 200 newest samples. When a new sample arrives and the current window is full, the oldest sample of the current window leaves it and is offered to the reference, as described next. A check is made every $m = 50$ samples, and each run starts at a random offset of 0 to 49 samples, so that the positions of the checks relative to the drift points vary between runs. EADD and the two D3 baselines share the same windows, check interval and offsets.
 
 \subsection{Reservoir Reference}
 \label{sec:reservoir}
-While a sliding reference moves forward immediately behind $W_{\mathrm{cur}}$ and absorbs slow drift, EADD maintains $W_{\mathrm{ref}}$ via Vitter's Algorithm~R \citep{Vitter1985}: the $k$th sample since the last reset enters the reservoir with probability $N_{\mathrm{ref}}/k$, replacing a uniformly chosen entry so every observation since the last alarm is represented with equal probability (Figure~\ref{fig:reference}).
+A sliding reference moves forward directly behind $W_{\mathrm{cur}}$ and therefore absorbs slow drift. EADD instead maintains $W_{\mathrm{ref}}$ with Algorithm~R of \citet{Vitter1985}: the $k$th sample since the last reset enters the reservoir with probability $N_{\mathrm{ref}}/k$ and replaces a uniformly chosen entry, so that every observation since the last alarm is represented with equal probability.
 
-\begin{figure}[!htbp]
+\begin{figure}[H]
     \centering
     \includegraphics[width=\linewidth]{figures/diag_reference.pdf}
     \caption[Sliding and reservoir references]{Comparison of sliding and reservoir reference windows during gradual drift.}
     \label{fig:reference}
 \end{figure}
 
-A sample enters the reservoir candidate pool only upon leaving $W_{\mathrm{cur}}$ so that the two windows remain strictly disjoint. After an alarm, the 200 samples of $W_{\mathrm{cur}}$ seed the new reference, which fills to 500 with the next 300 arrivals, followed by 200 samples to populate the next $W_{\mathrm{cur}}$. The first post-alarm check therefore occurs 500 samples after the alarm.
+During a gradual drift that starts at $d$, the two references behave very differently. At the check at time $t$, the sliding reference of D3 covers only the samples just before $W_{\mathrm{cur}}$, which already belong mostly to the new distribution. The reservoir of EADD still holds samples from the whole period since the last alarm, most of them from before the drift, so the difference between the two windows grows as the drift proceeds. A sample enters the reservoir only when it leaves $W_{\mathrm{cur}}$, so that the two windows never share a sample.
 
-\subsection{Permutation Test with the History Null}
+\subsection{LightGBM Classifier}
+\label{sec:eadd-classifier}
+The classifier is the part of EADD that learns how the two windows differ.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{figures/diag_lightgbm.pdf}
+    \caption[LightGBM window classifier]{LightGBM classifier trained on the labelled reference and current windows.}
+    \label{fig:lightgbm}
+\end{figure}
+
+LightGBM \citep{Ke2017} is a gradient boosting method \citep{Friedman2001}: it builds a sequence of small decision trees, and each new tree is fitted to the errors that the trees before it still make. The samples of $W_{\mathrm{ref}}$ receive label 0 and the samples of $W_{\mathrm{cur}}$ label 1, and the sum of the outputs of all trees gives, for each sample, a score that is turned into the probability that it belongs to the current window (Figure~\ref{fig:lightgbm}). LightGBM grows each tree leaf by leaf, always splitting the leaf that reduces the error most, and it bins feature values into histograms, which makes training fast on small windows \citep{Ke2017}.
+
+EADD uses 50 trees, learning rate 0.1, at most 31 leaves per tree, unrestricted depth and one thread (Appendix~\ref{app:implementation} lists all settings). Unlike the logistic regression of D3, which can only separate the windows by a linear boundary, a tree ensemble captures nonlinear boundaries, changes in variance and interactions between features. Each split compares one feature with a threshold, so the classifier is not affected by the scale of a feature and needs no feature scaling.
+
+\subsection{Classifier Two-Sample Test}
+\label{sec:c2st}
+A C2ST \citep{LopezPazOquab2017} recasts~\eqref{eq:drift-test} as binary classification: if the classifier can tell the labelled windows apart on samples it has not seen, the two distributions differ.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{figures/diag_c2st_folds.pdf}
+    \caption[Classifier two-sample test with five folds]{Out-of-fold scores of the classifier two-sample test and the AUC gate.}
+    \label{fig:c2st-folds}
+\end{figure}
+
+A score on a sample that the classifier was trained on would overstate the separation, so every score must come from a model that did not see the sample. The classifier $f$ is therefore trained on the 700 labelled samples with stratified $K$-fold cross-validation \citep{Kohavi1995}, with $K = 5$. The samples are split into five folds that keep the ratio of reference to current samples, and in each of five rounds the model is trained on four folds and scores the fifth (Figure~\ref{fig:c2st-folds}). After the five rounds, each sample has one out-of-fold probability score $\hat{p}_i = f(x_i)$. Without drift the scores of the two windows overlap, and with drift the scores of the current window move towards 1. Following adversarial validation \citep{Pan2020} and D3 \citep{Gozuacik2019}, the test statistic is the out-of-fold area under the receiver operating characteristic curve (AUC),
+\begin{equation}
+\mathrm{AUC} = \frac{1}{N_{\mathrm{ref}} N_{\mathrm{cur}}} \sum_{i \in W_{\mathrm{cur}}} \sum_{j \in W_{\mathrm{ref}}} \left( \mathbb{1}[\hat{p}_i > \hat{p}_j] + \tfrac{1}{2}\,\mathbb{1}[\hat{p}_i = \hat{p}_j] \right),
+\label{eq:auc}
+\end{equation}
+the probability that a random current sample scores higher than a random reference sample \citep{HanleyMcNeil1982}. Under $H_0$ the AUC lies near 0.5, and higher values indicate that the distributions differ. Here ``adversarial'' refers to the classification between two data windows, not to adversarial attacks.
+
+D3 raises an alarm whenever the AUC reaches $\tau = 0.7$ \citep{Gozuacik2019}. A fixed cutoff does not control the Type~I error across sample sizes, classifiers or temporal dependence. EADD keeps $\tau = 0.7$ as a screening gate, so that permutations run only when the separation is clearly above chance, although this gate also sets a lower limit on the size of change that EADD can detect. A check with $\mathrm{AUC} \geq \tau$ goes on to the permutation test.
+
+\subsection{History Null}
 \label{sec:history-null}
-Standard C2ST permutation tests shuffle window labels across combined reference and current samples \citep{Good2005}, assuming exchangeability under $H_0$. In autocorrelated streams, neighbouring observations cluster together, so a consecutive current window deviates farther from the reference than a shuffled draw. For a stationary first-order autoregressive process AR(1) with unit variance and lag-1 correlation $\rho$, the variance of an $n$-sample block mean scales as
+A standard C2ST permutation test shuffles the window labels across the combined reference and current samples \citep{Good2005}, which assumes that the samples are exchangeable under $H_0$. In an autocorrelated stream, neighbouring observations are similar, so a window of consecutive samples moves further from the reference than a window of shuffled samples. For a stationary autoregressive process of order one, AR(1), with unit variance and lag-one correlation $\rho$, the variance of the mean of $n$ consecutive samples is approximately \citep{ZwiersStorch1995}
 \begin{equation}
 \operatorname{Var}(\bar{x}_n) \approx \frac{1}{n}\,\frac{1+\rho}{1-\rho}.
 \label{eq:ar1-var}
 \end{equation}
-At $n = 200$ and $\rho = 0.9$, the standard deviation of the window mean is $\approx 0.31$ rather than $\approx 0.07$ for independent samples, giving the block an effective size near 10 independent draws. Label shuffling ignores this clustering and rejects 100\% of stationary tests at $\rho = 0.9$.
+At $n = 200$ and $\rho = 0.9$, the standard deviation of the window mean is about 0.31 instead of about 0.07 for independent samples, so the window carries roughly the information of 10 independent samples. Label shuffling ignores this and rejected all stationary tests at $\rho = 0.9$.
 
-To preserve temporal dependence under $H_0$, EADD builds its null distribution from the stream's own recent history (up to $N_{\mathcal{H}} = 5{,}000$ samples since the last alarm). Consecutive 200-sample windows starting every 10 samples before $W_{\mathrm{cur}}$ form the pool of candidate null windows, as illustrated in Figure~\ref{fig:history-null}.
-
-\begin{figure}[!htbp]
+\begin{figure}[H]
     \centering
     \includegraphics[width=\linewidth]{figures/diag_history_null.pdf}
     \caption[The history null]{Construction of the history null distribution from earlier windows of the stream.}
     \label{fig:history-null}
 \end{figure}
 
-Each null draw selects a window $V$ at random without replacement, restricts the reference to the disjoint subset $W_{\mathrm{ref}} \setminus V$, and evaluates matched 5-fold cross-validated AUC. With $c$ null AUC values reaching at least the observed value across $B$ draws, the permutation $p$-value is \citep{PhipsonSmyth2010}
+EADD keeps the temporal dependence in its null distribution by drawing null windows from the stream itself. It stores the history of the stream since the last alarm, up to $N_{\mathcal{H}} = 5{,}000$ samples, and takes as candidate null windows the 200-sample windows of this history that start every 10 samples and end before $W_{\mathrm{cur}}$. Each null draw selects one such window $V$ at random without replacement, removes the samples of $V$ from the reference to obtain $W_{\mathrm{ref}} \setminus V$, and computes the same 5-fold out-of-fold AUC of $V$ against this reference. With $c$ of $B$ null AUCs at or above the observed AUC, the permutation $p$-value is \citep{PhipsonSmyth2010}
 \begin{equation}
 p = \frac{c + 1}{B + 1}.
 \label{eq:pvalue}
 \end{equation}
-In steady state, 4,800 pre-current samples yield 461 null windows, of which at most 199 are drawn. Immediately after an alarm, only 500 history samples precede $W_{\mathrm{cur}}$, yielding 31 windows, and excluding $V$ temporarily shrinks the null reference from 500 to 300 samples while the observed check uses 500. A simpler 20-sample block permutation baseline was also evaluated on AR(1) ($\rho = 0.9$), but rejected 68\% of no-drift checks because reference blocks span a wider horizon than current blocks. Because overlapping history-null windows violate strict exchangeability, empirical false-rejection rates are evaluated directly across 1,000 standalone checks per no-drift condition in Section~\ref{sec:stats}.
+In steady state, the 4,800 samples before the current window give 461 candidate windows, of which at most 199 are drawn. Directly after an alarm, only 500 samples precede $W_{\mathrm{cur}}$, which gives 31 windows, and removing $V$ shrinks the null reference from 500 to 300 samples while the observed AUC uses 500. A simpler alternative that permutes blocks of 20 samples was also tried on AR(1) with $\rho = 0.9$, but it rejected 68\% of the checks without drift, because the reference blocks span a longer period than the current blocks. Because overlapping history windows are not strictly exchangeable, the false rejection rate of the test is measured directly (Section~\ref{sec:stats}).
 
 \subsection{Adaptive Sequential Permutation Test (ASPT)}
 \label{sec:aspt}
-Running 199 null draws with 5-fold validation fits 995 models per check. Following sequential Monte Carlo tests \citep{BesagClifford1991, Gandy2009}, ASPT evaluates null windows one by one and halts early when the decision is clear, allocating $\alpha/3$ to early rejection and $2\alpha/3$ to the final decision:
-\begin{itemize}
-    \item Early reject: if $c_i = 0$ after $i$ draws and $1/(i+1) \leq \alpha/3$, stop and reject $H_0$ ($i \geq 59$ at $\alpha = 0.05$).
-    \item Early accept: if $c_i / i > 2\alpha$ after at least $B_{\min} = 10$ draws, stop and do not reject $H_0$.
-    \item Final decision: otherwise evaluate all $B$ draws ($B \leq 199$) and reject if $(c+1)/(B+1) \leq 2\alpha/3$.
-\end{itemize}
-Under exchangeability, this $\alpha$-splitting union bound caps simulated Type~I error at $0.031$ (compared with $0.059$ if unsplit $\alpha$ is reused at both early and final stages). When only 31 null windows exist immediately after an alarm, $1/32 \approx 0.031 \leq 2\alpha/3$, allowing detection from the first post-alarm check.
+Drawing 199 null windows with 5-fold cross-validation fits 995 models at one check. Following sequential Monte Carlo tests \citep{BesagClifford1991, Gandy2009}, ASPT draws the null windows one at a time and stops as soon as the decision is clear. It spends $\alpha/3$ on early rejection and $2\alpha/3$ on the final decision.
 
-\subsection{TreeSHAP Feature Attribution}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{figures/diag_aspt_rules.pdf}
+    \caption[Stopping rules of ASPT]{Stopping rules of ASPT as functions of the number of null draws and of the null AUCs at or above the observed AUC.}
+    \label{fig:aspt-rules}
+\end{figure}
+
+ASPT has three rules, drawn for $\alpha = 0.05$ in Figure~\ref{fig:aspt-rules}, where $c_i$ counts the null AUCs at or above the observed AUC among the first $i$ draws.
+\begin{itemize}
+    \item Early reject: if $c_i = 0$ and $1/(i+1) \leq \alpha/3$, stop and reject $H_0$. At $\alpha = 0.05$ this happens after $i = 59$ draws without a single null AUC at or above the observed one.
+    \item Early accept: if $c_i / i > 2\alpha$ after at least $B_{\min} = 10$ draws, stop and do not reject $H_0$.
+    \item Final decision: otherwise draw all $B \leq 199$ windows and reject $H_0$ if $(c+1)/(B+1) \leq 2\alpha/3$.
+\end{itemize}
+Under exchangeability, this split of $\alpha$ kept the simulated Type~I error at 0.031, against 0.059 when the full $\alpha$ is used at both the early and the final stage. When only 31 null windows exist directly after an alarm, $1/32 \approx 0.031 \leq 2\alpha/3$, so a drift can be detected from the first check after an alarm.
+
+\subsection{Alarm and Re-Test}
+\label{sec:reset}
+An alarm is raised when $\mathrm{AUC} \geq \tau$ and ASPT rejects $H_0$ at $\alpha = 0.05$. After an alarm, the 200 samples of $W_{\mathrm{cur}}$ become the start of the new reference, which is filled up to 500 with the next 300 samples, and the history of the permutation test restarts from the same 200 samples. The next 200 samples then fill a new current window, so the first check after an alarm comes 500 samples after it. Testing then continues as before against the new reference.
+
+\subsection{TreeSHAP Feature Ranking}
 \label{sec:treeshap}
-Following \citet{Maggio2021}, after each alarm EADD trains a LightGBM model with the same settings on the combined 700 reference and current samples and computes exact TreeSHAP values $\phi_{ij}$ \citep{Lundberg2017, LundbergInteraction2020, Shapley1953}. Feature $j$ is ranked by its normalised mean absolute attribution over the $n = N_{\mathrm{ref}} + N_{\mathrm{cur}}$ samples:
+Following \citet{Maggio2021}, EADD explains each alarm with the classifier that separates the two windows.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{figures/diag_treeshap.pdf}
+    \caption[TreeSHAP feature ranking]{Feature ranking at an alarm from the TreeSHAP values of the window classifier.}
+    \label{fig:treeshap}
+\end{figure}
+
+After each alarm, EADD trains a LightGBM model with the same settings on the 700 samples of $W_{\mathrm{ref}} \cup W_{\mathrm{cur}}$ and computes the exact TreeSHAP value $\phi_{ij}$ of every sample $i$ and feature $j$ \citep{Lundberg2017, LundbergInteraction2020, Shapley1953}. The score of feature $j$ is its mean absolute attribution, normalised so that the scores sum to one,
 \begin{equation}
-s_j = \frac{\frac{1}{n}\sum_{i=1}^{n} |\phi_{ij}|}{\sum_{k=1}^{d} \frac{1}{n}\sum_{i=1}^{n} |\phi_{ik}|}.
+s_j = \frac{\frac{1}{n}\sum_{i=1}^{n} |\phi_{ij}|}{\sum_{k=1}^{d} \frac{1}{n}\sum_{i=1}^{n} |\phi_{ik}|}, \qquad n = N_{\mathrm{ref}} + N_{\mathrm{cur}},
 \label{eq:shap-importance}
 \end{equation}
-Accuracy of this ranking against known drifting features is tested in $H_4$. Out-of-fold score entropy and TreeSHAP interaction diagnostics are logged internally and left outside the thesis evaluation.
+and the features are reported in order of decreasing score, as in the bar chart at the right of Figure~\ref{fig:treeshap}. $H_4$ tests whether this ranking places the truly drifting features above chance.
 
+\subsectionpage
 \subsection{Algorithm and Computational Cost}\label{sec:eadd-algorithm}
-Algorithms~\ref{alg:eadd} and~\ref{alg:aspt} specify EADD per arriving sample $x_t$ and the ASPT subroutine, using $N_{\mathrm{ref}} = 500$, $N_{\mathrm{cur}} = 200$, $m = 50$, $\tau = 0.7$, $K = 5$, history stride 10, $B_{\max} = 199$, $B_{\min} = 10$ and $\alpha = 0.05$.
+The full procedure is given as pseudocode for one arriving sample $x_t$ in Algorithm~\ref{alg:eadd} and for the ASPT subroutine in Algorithm~\ref{alg:aspt}, with $N_{\mathrm{ref}} = 500$, $N_{\mathrm{cur}} = 200$, $m = 50$, $\tau = 0.7$, $K = 5$, history stride 10, $B_{\max} = 199$, $B_{\min} = 10$ and $\alpha = 0.05$.
 
-\begin{algorithm}[htbp]
+\begin{algorithm}[H]
 \caption{EADD: processing of one stream sample $x_t$}\label{alg:eadd}
 \begin{algorithmic}[1]
 \Require reference $W_{\mathrm{ref}}$, current $W_{\mathrm{cur}}$, history buffer $\mathcal{H}$ (size $\leq N_{\mathcal{H}}$), counts $k, s$ since reset and last check
@@ -165,7 +248,7 @@ Algorithms~\ref{alg:eadd} and~\ref{alg:aspt} specify EADD per arriving sample $x
 \end{algorithmic}
 \end{algorithm}
 
-\begin{algorithm}[htbp]
+\begin{algorithm}[H]
 \caption{ASPT with the history null}\label{alg:aspt}
 \begin{algorithmic}[1]
 \Function{ASPT}{$W_{\mathrm{ref}}, W_{\mathrm{cur}}, \mathcal{H}, \mathrm{AUC}_{\mathrm{obs}}$}
@@ -197,233 +280,287 @@ Algorithms~\ref{alg:eadd} and~\ref{alg:aspt} specify EADD per arriving sample $x
 \end{algorithmic}
 \end{algorithm}
 
-Let $n = N_{\mathrm{ref}} + N_{\mathrm{cur}}$, $d$ be the number of features, and $T$ the number of trees. Because LightGBM builds feature histograms in $O(nd)$ per tree \citep{Ke2017}, each $K$-fold check takes $O(KTnd)$. When $\mathrm{AUC} \geq \tau$, ASPT runs $B \in [10, 199]$ draws at $O(BKTnd)$ total (averaging 52 draws compared with 163 for the full test in the main evaluation of Chapter~\ref{chap:results}). Amortised over check interval $m$, monitoring without alarms requires $O(KTnd/m)$ per sample and does not grow with stream length. Post-alarm TreeSHAP requires $O(nTLD^2)$ for $L$ leaves and depth $D$ \citep{LundbergInteraction2020}. Memory is bounded at $O((n + N_{\mathcal{H}})d)$ values for the active windows and history buffer ($5{,}700$ samples total, or $188{,}100$ entries at $d = 33$ features) plus $O(TL)$ tree nodes.
+Let $n = N_{\mathrm{ref}} + N_{\mathrm{cur}}$, $d$ be the number of features and $T$ the number of trees. LightGBM builds feature histograms in $O(nd)$ per tree \citep{Ke2017}, so a $K$-fold check costs $O(KTnd)$. When $\mathrm{AUC} \geq \tau$, ASPT runs $B \in [10, 199]$ draws at a total cost of $O(BKTnd)$; in the main evaluation it needed 52 draws per test on average, against 163 for the full test (Chapter~\ref{chap:results}). Spread over the check interval $m$, monitoring without alarms costs $O(KTnd/m)$ per sample and does not grow with the length of the stream. TreeSHAP after an alarm costs $O(nTLD^2)$ for $L$ leaves and depth $D$ \citep{LundbergInteraction2020}. Memory is bounded by $O((n + N_{\mathcal{H}})d)$ values for the windows and the history buffer, that is $5{,}700$ samples or $188{,}100$ values at $d = 33$ features, plus $O(TL)$ tree nodes.
 
 \section{Baseline Detectors}
 \label{sec:baselines}
-EADD was compared against 11 baseline detectors plus its own unstopped full-permutation variant, all executed on the same streams, random seeds and starting offsets. Table~\ref{tab:baselines} summarises all 12 comparators alongside their families, key configurations and evaluation stages.
+EADD was compared with 11 baseline detectors and with its own variant without sequential stopping, all run on the same streams with the same random starting offsets.
 
-\begin{table}[!htbp]
+\begin{table}[H]
 \centering
-\caption[Baseline detectors and comparators]{All baseline detectors and comparators evaluated alongside EADD.}
+\caption[Baseline detectors and comparators]{Baseline detectors and comparators evaluated alongside EADD.}
 \label{tab:baselines}
 \small
 \setlength{\tabcolsep}{4pt}
-\begin{tabular}{>{\raggedright\arraybackslash}p{2.9cm}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{4.0cm}>{\raggedright\arraybackslash}p{2.0cm}}
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{2.7cm}>{\raggedright\arraybackslash}p{1.9cm}}
 \toprule
-Detector & Mechanism & Key settings & Stages \\
+Detector & Reference & Mechanism & Key Settings & Used In \\
 \midrule
-D3-LightGBM & Streaming C2ST, sliding reference & Windows 500 and 200, LightGBM, $\tau = 0.7$ & All \\
+D3-LightGBM & D3 with the classifier of EADD & C2ST, sliding reference & LightGBM, $\tau = 0.7$ & All stages \\
 \addlinespace[2pt]
-D3 \citep{Gozuacik2019} & Streaming C2ST, sliding reference & Windows 500 and 200, logistic regression, $\tau = 0.7$ & All \\
+D3 & \citet{Gozuacik2019} & C2ST, sliding reference & Logistic regression, $\tau = 0.7$ & All stages \\
 \addlinespace[2pt]
-EADD (full test) & EADD without early stopping & Up to 199 draws & Replication, main \\
+EADD, full test & This thesis & EADD without sequential stopping & Up to 199 draws & Main evaluation \\
 \midrule
-MMD-Online \citep{CobbSequential2022} & Online kernel two-sample test & Window 50, reference 500 & Online \\
+MMD-Online & \citet{CobbSequential2022} & Online kernel two-sample test & Window 50, reference 500 & Online comparison \\
 \addlinespace[2pt]
-LSDD-Online \citep{CobbSequential2022, Sugiyama2013LSDD} & Online density-difference test & Window 50, reference 500 & Online \\
+LSDD-Online & \citet{CobbSequential2022} & Online density-difference test & Window 50, reference 500 & Online comparison \\
 \addlinespace[2pt]
-CVM-Online \citep{RossAdams2012} & Online Cram\'{e}r--von Mises test & Window 50, reference 500 & Online \\
+CVM-Online & \citet{RossAdams2012} & Online Cram\'{e}r--von Mises test & Window 50, reference 500 & Online comparison \\
 \midrule
-BNDM \citep{BNDM2020} & P\'{o}lya tree test per feature & Reference 500, depth 3 & Benchmark \\
+BNDM & \citet{BNDM2020} & P\'{o}lya tree test & Depth 3 & Benchmark \\
 \addlinespace[2pt]
-CSDDM \citep{CSDDM2021} & Clustering after PCA & Reference 500, 2 clusters & Benchmark \\
+CSDDM & \citet{CSDDM2021} & Clustering after PCA & 2 clusters & Benchmark \\
 \addlinespace[2pt]
-IBDD \citep{IBDD2021} & Image similarity of windows & Reference 500, 20 permutations & Benchmark \\
+IBDD & \citet{IBDD2021} & Image similarity of windows & 20 permutations & Benchmark \\
 \addlinespace[2pt]
-OCDD \citep{OCDD2021} & One-class SVM outlier count & Reference 500, $\nu = 0.5$ & Benchmark \\
+OCDD & \citet{OCDD2021} & One-class SVM outlier share & $\nu = 0.5$ & Benchmark \\
 \addlinespace[2pt]
-SPLL \citep{SPLL2013} & Cluster log-likelihood & Reference 500, 2 clusters & Benchmark \\
+SPLL & \citet{SPLL2013} & Cluster log-likelihood & 2 clusters & Benchmark \\
 \addlinespace[2pt]
-UDetect \citep{Bashir2017} & Control charts on window dispersion & 25 windows of 500 & Benchmark \\
+UDetect & \citet{Bashir2017} & Control charts on window spread & 25 windows & Benchmark \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-The 12 comparators in Table~\ref{tab:baselines} serve four roles. D3-LightGBM is the primary comparator for $H_1$ and $H_2$ and D3 the secondary one, and the full-test variant of EADD is the reference for $H_3$. The online detectors use an expected run time (ERT) of 2,500 samples and 25,000 bootstrap draws (100,000 for CVM-Online), and the remaining settings of every detector are listed in Appendix~\ref{app:implementation}.
-\begin{itemize}
-    \item \textbf{Discriminative C2ST baselines (D3-LightGBM and D3):} D3 \citep{Gozuacik2019} trains logistic regression on unscaled features with a 500-sample sliding reference and signals drift at $\mathrm{AUC} \geq 0.7$ without a significance test. D3-LightGBM replaces logistic regression with EADD's LightGBM model, isolating the reservoir reference and history null cleanly from classifier choice.
-    \item \textbf{Sequential online calibrated detectors (MMD-Online, LSDD-Online and CVM-Online):} Executed via Alibi Detect \citep{AlibiDetect}, these state-of-the-art sequential baselines recalibrate thresholds after each start or alarm for an expected run time (ERT) of 2,500 samples using a 50-sample sliding test window (with 100,000 bootstrap draws for CVM-Online on high-dimensional streams; hyperparameters in Appendix~\ref{app:implementation}).
-    \item \textbf{Unsupervised benchmark detectors from \citet{Lukats2024}:} BNDM, CSDDM, IBDD, OCDD, SPLL and UDetect run under their published grid settings with 500-sample references in the exploratory benchmark (specifically reported on the nine unannotated real streams in Chapter~\ref{chap:results}). For BNDM, joint vectorised computation matched the original per-feature statistics in verification tests while scaling to $d = 33$ features.
-    \item \textbf{Permutation ablation reference (EADD full test):} Evaluates all available history-null windows (up to 199) at the $2\alpha/3$ cutoff without sequential stopping to isolate ASPT in $H_3$.
-\end{itemize}
+The comparators fall into three groups, separated by rules in Table~\ref{tab:baselines}. The first group contains the C2ST detectors closest to EADD: D3 \citep{Gozuacik2019}, which trains logistic regression on a 500-sample sliding reference and raises an alarm at $\mathrm{AUC} \geq 0.7$ without a significance test, D3-LightGBM, which replaces logistic regression with the LightGBM classifier of EADD, and the variant of EADD that draws all null windows without stopping early, which is the reference for $H_3$. The second group contains three online detectors from Alibi Detect \citep{AlibiDetect}, which calibrate their thresholds by simulation for an expected run time (ERT) of 2,500 samples without drift, using 25,000 bootstrap draws (100,000 for CVM-Online) and a 50-sample test window. The third group contains the six unsupervised detectors of the benchmark of \citet{Lukats2024}, run with their published settings and 500-sample references in the exploratory benchmark. For BNDM, a vectorised computation over all features gave the same statistics as the original per-feature code in tests and scaled to $d = 33$ features. Appendix~\ref{app:implementation} lists the remaining settings.
 
-\section{Shared Evaluation Settings}
+\section{Primary Comparators}
 \label{sec:setup}
-In the main evaluation, EADD, D3-LightGBM and D3 share window sizes ($500$ and $200$), AUC threshold ($0.7$), 5-fold cross-validation, identical 50-sample check spacing and shared random starting offsets ($0$--$49$ samples per seed), differing only in classifier for D3 and in reference plus significance test (Table~\ref{tab:setup}).
+D3-LightGBM is the primary comparator for $H_1$ and $H_2$, and the original D3 is the secondary one. Because D3-LightGBM uses the same LightGBM classifier as EADD, a difference between the two can come only from the reservoir reference and the history null, not from the choice of classifier. $H_2$ names D3, following the wording of the thesis proposal, and both D3 detectors are reported for it.
 
-\begin{table}[!htbp]
+\begin{table}[H]
 \centering
-\caption[Settings of EADD, D3-LightGBM and D3]{Shared and method-specific detector settings in the main evaluation.}
+\caption[Settings of EADD, D3-LightGBM and D3]{Settings of EADD and the two D3 detectors in the main evaluation.}
 \label{tab:setup}
 \small
 \setlength{\tabcolsep}{4pt}
-\begin{tabular}{>{\raggedright\arraybackslash}p{2.9cm}>{\raggedright\arraybackslash}p{3.9cm}>{\raggedright\arraybackslash}p{3.2cm}>{\raggedright\arraybackslash}p{3.0cm}}
+\begin{tabular}{>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{3.1cm}>{\raggedright\arraybackslash}p{3.1cm}}
 \toprule
+\multicolumn{4}{l}{Settings that differ} \\
+\midrule
 Setting & EADD & D3-LightGBM & D3 \\
 \midrule
 Reference window & 500, reservoir & 500, sliding & 500, sliding \\
-\addlinespace[2pt]
-Current window & \multicolumn{3}{>{\raggedright\arraybackslash}p{\dimexpr10.1cm+4\tabcolsep\relax}}{newest 200 samples} \\
-\addlinespace[2pt]
-Classifier & LightGBM & LightGBM & logistic regression \\
-\addlinespace[2pt]
-Cross-validation & \multicolumn{3}{>{\raggedright\arraybackslash}p{\dimexpr10.1cm+4\tabcolsep\relax}}{stratified 5-fold, out-of-fold AUC} \\
-\addlinespace[2pt]
-Alarm threshold & \multicolumn{3}{>{\raggedright\arraybackslash}p{\dimexpr10.1cm+4\tabcolsep\relax}}{$\mathrm{AUC} \geq 0.7$} \\
-\addlinespace[2pt]
-Significance test & ASPT, history null & none & none \\
-\addlinespace[2pt]
-Check interval & \multicolumn{3}{>{\raggedright\arraybackslash}p{\dimexpr10.1cm+4\tabcolsep\relax}}{every 50 samples} \\
-\addlinespace[2pt]
-After an alarm & \multicolumn{3}{>{\raggedright\arraybackslash}p{\dimexpr10.1cm+4\tabcolsep\relax}}{new reference from the last $W_{\mathrm{cur}}$} \\
-\addlinespace[2pt]
-Feature ranking & TreeSHAP & none & none \\
-\addlinespace[2pt]
-Seeds & \multicolumn{3}{>{\raggedright\arraybackslash}p{\dimexpr10.1cm+4\tabcolsep\relax}}{3000--3009} \\
+Classifier & LightGBM & LightGBM & Logistic regression \\
+Significance test & ASPT, history null & None & None \\
+Feature ranking & TreeSHAP & None & None \\
+\midrule
+\multicolumn{4}{l}{Settings shared by all three detectors} \\
+\midrule
+Setting & \multicolumn{3}{l}{Value} \\
+\midrule
+Current window & \multicolumn{3}{l}{200 newest samples} \\
+Cross-validation & \multicolumn{3}{l}{Stratified 5-fold, out-of-fold AUC} \\
+Alarm threshold & \multicolumn{3}{l}{$\mathrm{AUC} \geq 0.7$} \\
+Check interval & \multicolumn{3}{l}{Every 50 samples, random start offset 0 to 49} \\
+After an alarm & \multicolumn{3}{l}{New reference from the last $W_{\mathrm{cur}}$, next check after 500 samples} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-In Table~\ref{tab:setup}, an entry that spans the three columns applies to all three detectors. LightGBM uses 50 trees, learning rate 0.1 and at most 31 leaves (Appendix~\ref{app:implementation}), D3 uses the liblinear solver with $C = 1.0$, the history null uses windows starting every 10 samples, and after an alarm the next check comes 500 samples later. All three detectors run on the same stream objects with the same scoring code. Because the reference D3 implementation consumes the check sample into its next window rather than advancing the step counter, it skips 49 additional samples between checks without drift so that check positions match across detectors.
+The three detectors differ only in the four settings at the top of Table~\ref{tab:setup}, and they share every other setting. LightGBM uses 50 trees, learning rate 0.1 and at most 31 leaves (Appendix~\ref{app:implementation}), and D3 uses the liblinear solver with $C = 1.0$. All three detectors run on the same stream objects with the same scoring code. The reference implementation of D3 uses the sample of a check as the first sample of its next window, so it skips 49 further samples between checks without drift, which keeps its check positions aligned with those of the other two detectors.
 
-\section{Data}
+\section{Datasets}
 \label{sec:datasets}
-Every dataset evaluates feature drift $P(X)$ without passing labels to any detector. Table~\ref{tab:streams} groups the streams by role across stages (B = exploratory benchmark, C = confirmatory runs, F = main evaluation), and Table~\ref{tab:real-streams} lists the real source datasets (roles I = injected drift base, S = shuffled no-drift control, A = annotated drift points, U = unannotated).
+The datasets were chosen so that the truth is known wherever possible: streams with drift at known points and in known features, streams without any drift, and, as a blind test, real streams whose drift is unknown. Every stream is tabular: each sample is one row of numerical features, and every stream is multivariate, with between 2 and 72 features. Attributes that are categories in the original data, such as the suits and ranks of the cards in PokerHand, are coded as integers in the files and were used as numbers.
 
-\begin{table}[!htbp]
+Each kind of stream answers a different question. Streams with drift at known points measure whether and how fast a detector finds a drift, because every alarm can be matched to a drift point or counted as false. Streams without drift measure false alarms alone, because every alarm on them is false. The blind test shows how a detector behaves on real data whose changes nobody has labelled, which is the situation in production.
+
+The streams serve two stages of the evaluation, which Section~\ref{sec:design} describes in full. The exploratory benchmark ran first, on many streams and detectors, to explore the components of EADD. The main evaluation ran last, on fresh random seeds, and tests the four hypotheses. The columns Main and Benchmark in the figure and the tables below mark which stage used a group of streams.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{figures/diag_data_prep.pdf}
+    \caption[Preparation of the stream groups]{Sources, preparation and stream groups of the evaluation, with the stages that used each group.}
+    \label{fig:data-prep}
+\end{figure}
+
+Each row of Figure~\ref{fig:data-prep} follows one group of streams from its source to the stages that used it. The small line in each preparation box sketches the mean of one feature over time: a step for injected drift, a flat line for no drift and a wandering line for an autocorrelated stream. Groups with drift are drawn with a solid border, groups without drift with a dashed border and the unannotated group with a dotted border. The real datasets come from the USP Data Stream Repository of \citet{Souza2020} and from the benchmark of \citet{Lukats2024}, which uses the same files. Every file was read as a sequence of numerical feature vectors in its original order, and the class label column was removed before the stream reached a detector. The INSECTS files are the normalised versions distributed by \citet{Souza2020}, and no other cleaning was needed. Only the first 100,000 of the 829,201 PokerHand samples were used.
+
+\begin{table}[H]
 \centering
-\caption[Stream groups]{Summary of stream groups across the evaluation stages.}
+\caption[Stream groups]{Stream groups of the evaluation and the stages that used them.}
 \label{tab:streams}
 \small
 \setlength{\tabcolsep}{3pt}
-\begin{tabular}{>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{1.6cm}>{\raggedright\arraybackslash}p{1.2cm}}
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}p{1.9cm}cccc}
 \toprule
-Group & Streams & Samples $\times$ features & Drift points & Stages \\
+Group & Streams & Samples & Features & Drift Points & Main & Benchmark \\
 \midrule
-Synthetic & abrupt, gradual, incremental, recurring & $20{,}000 \times 10$ & 3 & B, C, F \\
-\addlinespace[2.5pt]
-Injected & abrupt, gradual, incremental on 6 real bases & $20{,}000 \times 2$--$33$ & 3 & B, C, F \\
-\addlinespace[2.5pt]
-INSECTS & 4 annotated streams & $24{,}150$--$79{,}986 \times 33$ & 1--5 & B \\
-\addlinespace[2.5pt]
-No drift & SynthStable, 5 shuffled real streams, 2 AR(1) & $20{,}000 \times 2$--$33$ & 0 & B, C, F \\
-\addlinespace[2.5pt]
-Autocorrelated & 6 AR(1) streams & $20{,}000 \times 10$ & 0 & F \\
-\addlinespace[2.5pt]
-Unannotated & 9 real streams & $1{,}900$--$100{,}000 \times 2$--$72$ & unknown & B \\
+\multicolumn{7}{l}{Drift at known points} \\
+\midrule
+Synthetic drift & Abrupt, gradual, incremental, recurring & 20,000 & 10 & 3 & \checkmark{} (3) & \checkmark \\
+Injected drift & 3 patterns on 6 real bases & 18,159--20,000 & 2--33 & 3 & \checkmark{} (18) & \checkmark \\
+Annotated drift & 4 INSECTS streams & 24,150--79,986 & 33 & 1--5 & -- & \checkmark \\
+\midrule
+\multicolumn{7}{l}{No drift} \\
+\midrule
+General no drift & Stable synthetic, 5 shuffled real, 2 AR(1) & 18,159--20,000 & 2--33 & 0 & \checkmark{} (8) & \checkmark \\
+Autocorrelated & 6 AR(1), $\rho$ from 0.80 to 0.97 & 20,000 & 10 & 0 & \checkmark{} (6) & -- \\
+\midrule
+\multicolumn{7}{l}{Drift unknown} \\
+\midrule
+Unannotated & 9 real streams & 1,900--100,000 & 2--72 & Unknown & -- & \checkmark \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\begin{table}[!htbp]
+The main evaluation uses 34 distinct streams, counted in brackets in Table~\ref{tab:streams}: 21 drift streams (7 abrupt, 7 gradual and 7 incremental, each made of one synthetic stream and six injected streams), 8 general streams without drift and 6 autocorrelated streams without drift. The AR(1) stream at $\rho = 0.9$ belongs to both groups without drift, so it is counted once. The recurring synthetic stream, the four annotated INSECTS streams and the nine unannotated streams were used only in the exploratory benchmark.
+
+The thirteen real datasets differ in domain, length and number of features, and each was used in one or more roles. A dataset can be the base of the three injected drift streams (Injected), give a stream without drift after its rows are shuffled (Shuffled), contribute its documented drift points (Annotated), or enter the blind test without known drift points (Blind Test). The column $d$ gives the number of features.
+
+\begin{table}[H]
 \centering
-\caption[Real-world streams]{Real world datasets and their roles in the experiments.}
+\caption[Real-world datasets]{Real-world datasets, their features and their roles in the evaluation.}
 \label{tab:real-streams}
 \small
-\begin{tabular}{llrrl}
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{>{\raggedright\arraybackslash}p{3.1cm}>{\raggedright\arraybackslash}p{2.4cm}rrcccc}
 \toprule
-Stream & Source & Samples & Features & Role \\
+Dataset & Feature Content & Samples & $d$ & Injected & Shuffled & Annotated & Blind Test \\
 \midrule
-Electricity & \citep{Harries1999} & 45,312 & 8 & I, S, U \\
-NOAAWeather & \citep{Lukats2024} & 18,159 & 8 & I, S, U \\
-PokerHand & \citep{Lukats2024} & 100,000 & 10 & I, S, U \\
-Powersupply & \citep{Lukats2024} & 29,928 & 2 & I, S, U \\
-RialtoBridgeTimelapse & \citep{Lukats2024} & 82,250 & 27 & I, S, U \\
-INSECTS Incremental Balanced & \citep{Souza2020} & 57,018 & 33 & I, U \\
-INSECTS Abrupt Balanced & \citep{Souza2020} & 52,848 & 33 & A, S \\
-INSECTS Gradual Balanced & \citep{Souza2020} & 24,150 & 33 & A \\
-INSECTS Incremental-Abrupt Balanced & \citep{Souza2020} & 79,986 & 33 & A \\
-INSECTS Incremental-Reoccurring Balanced & \citep{Souza2020} & 79,986 & 33 & A \\
-OutdoorObjects & \citep{Lukats2024} & 4,000 & 21 & S, U \\
-Luxembourg & \citep{Souza2020} & 1,900 & 31 & U \\
-Ozone & \citep{Souza2020} & 2,534 & 72 & U \\
+Electricity \citep{Harries1999} & Energy prices, demand & 45,312 & 8 & \checkmark & \checkmark & -- & \checkmark \\
+NOAAWeather \citep{Lukats2024} & Daily weather & 18,159 & 8 & \checkmark & \checkmark & -- & \checkmark \\
+PokerHand \citep{Lukats2024} & Coded playing cards & 100,000 & 10 & \checkmark & \checkmark & -- & \checkmark \\
+Powersupply \citep{Lukats2024} & Power grid supply & 29,928 & 2 & \checkmark & \checkmark & -- & \checkmark \\
+Rialto\-Bridge\-Timelapse \citep{Lukats2024} & Image colour histograms & 82,250 & 27 & \checkmark & \checkmark & -- & \checkmark \\
+OutdoorObjects \citep{Lukats2024} & Image colour histograms & 4,000 & 21 & -- & \checkmark & -- & \checkmark \\
+Luxembourg \citep{Souza2020} & Survey answers & 1,900 & 31 & -- & -- & -- & \checkmark \\
+Ozone \citep{Souza2020} & Air quality, weather & 2,534 & 72 & -- & -- & -- & \checkmark \\
+\addlinespace
+INSECTS Incremental \citep{Souza2020} & Insect wingbeat sensor & 57,018 & 33 & \checkmark & -- & -- & \checkmark \\
+INSECTS Abrupt \citep{Souza2020} & Insect wingbeat sensor & 52,848 & 33 & -- & \checkmark & \checkmark & -- \\
+INSECTS Gradual \citep{Souza2020} & Insect wingbeat sensor & 24,150 & 33 & -- & -- & \checkmark & -- \\
+INSECTS Incr.-Abrupt \citep{Souza2020} & Insect wingbeat sensor & 79,986 & 33 & -- & -- & \checkmark & -- \\
+INSECTS Incr.-Reoccurring \citep{Souza2020} & Insect wingbeat sensor & 79,986 & 33 & -- & -- & \checkmark & -- \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\textbf{Synthetic streams} contain 20,000 samples of 10 standard Gaussian features. Three features shift by $+1\,\mathrm{SD}$ at samples 5,000, 10,000 and 15,000 abruptly, gradually or incrementally (SynthRecurring alternates back every second point), while SynthStable remains stationary.
+The real datasets range from 2 to 72 features and from 1,900 to 100,000 samples, and their features are measured values such as prices, weather readings, sensor signals and colour histograms of images (Table~\ref{tab:real-streams}). The INSECTS streams are balanced versions, in which every insect class appears equally often.
 
-\textbf{Injected streams} shuffle rows of six real datasets to erase unknown native drift and shift roughly 30\% of features (at least one) by one baseline standard deviation, estimated from the first 5,000 samples, or by one original-scale unit for a constant feature at samples 5,000, 10,000 and 15,000. Ground truth drifting feature indices per seed are logged for evaluating $H_4$.
+\subsection{Synthetic Streams}
+Each stream has 20,000 samples of 10 independent standard Gaussian features, and each random seed draws a new stream. Three of the ten features shift by one standard deviation at samples 5,000, 10,000 and 15,000, abruptly, gradually or incrementally. The recurring stream moves back to the old distribution at every second drift point, and the stable stream does not change.
 
-\textbf{INSECTS streams} \citep{Souza2020} record optical wing-beat sensor data under controlled temperature shifts across four balanced configurations with documented drift points (abrupt, gradual, incremental-abrupt and incremental-reoccurring). The four streams have 5, 1, 2 and 2 documented drift points, and only INSECTS Abrupt holds stationary plateaus between changes \citep{Lukats2024}. SynthRecurring and the INSECTS streams were used only in the exploratory benchmark, which injected only abrupt and incremental drift. Only the first 100,000 of the 829,201 PokerHand samples are used, and NOAAWeather has 18,159 samples.
+\subsection{Injected Streams}
+The rows of a real dataset are first shuffled, which removes any drift of its own, and the first 20,000 rows are kept (all 18,159 for NOAAWeather). About 30\% of the features, and at least one, are then shifted by one standard deviation estimated on the first 5,000 samples, or by one unit for a constant feature, at samples 5,000, 10,000 and 15,000, with the same three patterns as the synthetic streams. The indices of the shifted features are recorded for every seed and serve as ground truth for $H_4$. Injecting known changes into real data in this way keeps the realistic feature distributions of the base dataset while fixing where and when the drift happens \citep{CerqueiraKDD2026}.
 
-\textbf{No-drift and autocorrelated streams} comprise SynthStable, shuffled real controls, and stationary 10-feature AR(1) processes, with $H_2$ evaluating six autocorrelated AR(1) streams with $\rho \in \{0.80, 0.85, 0.90, 0.93, 0.95, 0.97\}$. In total, the main evaluation spans 34 distinct streams: 21 drift streams (7 abrupt, 7 gradual, 7 incremental), 8 general no-drift controls and 6 autocorrelated no-drift streams (with AR(1) $\rho = 0.9$ appearing in both no-drift groups). Nine unannotated real streams serve only the exploratory classifier-reset benchmark \citep{Lukats2024}.
+\subsection{Streams Without Drift}
+The general group contains the stable synthetic stream, the shuffled rows of five real datasets and two stationary AR(1) streams, and every alarm on these streams is false. The autocorrelated group contains six stationary 10-feature AR(1) streams with $\rho \in \{0.80, 0.85, 0.90, 0.93, 0.95, 0.97\}$, generated as $x_t = \rho\, x_{t-1} + \sqrt{1-\rho^2}\,\varepsilon_t$ with standard Gaussian noise $\varepsilon_t$, so that every feature keeps unit variance. These streams test $H_2$.
+
+\subsection{Annotated INSECTS Streams}
+The INSECTS streams \citep{Souza2020} record optical sensor data of flying insects while the temperature of the chamber is changed in a controlled way. The four streams have 5, 1, 2 and 2 documented drift points. Only INSECTS Abrupt has stationary periods between its changes; in the other three the temperature keeps changing between the documented points \citep{Lukats2024}, so some alarms counted as false on these streams may correspond to real changes.
+
+\subsection{Unannotated Streams}
+The nine unannotated streams are a blind test: their drift points are unknown, so nothing about them could be tuned. Following \citet{Lukats2024}, they are evaluated through a classifier that is reset at every alarm, as described with the evaluation measures below.
+
+\section{Experiment Setup}
+\label{sec:design}
+\label{sec:proposal-changes}
+\label{sec:implementation}
+All experiments ran in Python 3.13 (LightGBM 4.7.0, scikit-learn 1.9.1, NumPy 2.5.4, river 0.26.1) on an Apple~M4 workstation with 16\,GB of memory and no GPU. The online detectors of Alibi Detect ran in a separate Python 3.12 environment (NumPy 1.26, PyTorch on the CPU). Every model used a single thread, and only independent runs were executed in parallel, up to ten at a time. The data loaders and benchmark detectors keep the unit tests of the code of \citet{Lukats2024}. EADD draws its permutations from a separate random number generator, so that EADD with ASPT and with the full test keep identical reservoirs as long as their test decisions agree.
+
+The evaluation ran in four stages, one after the other, and each stage used its own block of random seeds. The hypotheses, streams and decision rules of a stage were fixed before it ran.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{figures/diag_eval_stages.pdf}
+    \caption[Stages of the evaluation]{Four stages of the evaluation with their streams, seeds and detectors.}
+    \label{fig:eval-stages}
+\end{figure}
+
+The exploratory benchmark (Stage 1 in Figure~\ref{fig:eval-stages}) ran 20 drift streams, 4 INSECTS streams, 9 streams without drift and 9 unannotated streams with the five seeds 42, 142, 242, 342 and 442 (three of them for the unannotated streams). It added the components of EADD one at a time, varied the threshold $\tau$ from 0.3 to 0.7, and compared EADD with the six benchmark detectors; Chapter~\ref{chap:results} reports these results. It also showed that EADD's advantage lay in slow drift, which led to the final form of $H_1$ and to the addition of $H_4$. The replication (Stage 2) repeated the comparison of EADD, D3-LightGBM and D3 on new seeds. The main evaluation (Stage 3) tested all four hypotheses on the fresh seeds 3000 to 3009, and the online comparison (Stage 4) added the three online detectors on the first three of those seeds.
+
+The single checks of the test validity study, described at the end of this chapter, used seeds 3000 to 3999. Three further checks on the seeds of the main evaluation compared TreeSHAP with univariate feature rankings, separated the effect of the reservoir from that of the history null on autocorrelated streams, and measured the runtime of the history null, without changing the tests of $H_1$ to $H_4$.
 
 \section{Evaluation Metrics}
 \label{sec:metrics}
+On a stream with known drift points, every alarm is either matched to a drift point or counted as a false alarm. The matching rule decides both, so it comes first.
 
-\textbf{Streams with drift points.} An alarm at $a$ matches drift point $p$ if $p \leq a \leq p + T$, using tolerance $T = 500$ samples for abrupt, recurring and INSECTS drifts and $T = 1{,}500$ samples for gradual and incremental drifts. Recall is the fraction of drift points matched by at least one alarm. Mean time to detection (MTD) averages $a - p$ over all drift points, counting any missed drift point as $T$ so detectors remain comparable when recall differs. Delay when detected averages $a - p$ only over matched points, and unmatched alarms outside all $[p, p + T]$ intervals count as raw false alarms per stream (where each synthetic or injected stream spans $20{,}000$ samples, except NOAAWeather at $18{,}159$, with three drift points at $5{,}000$, $10{,}000$ and $15{,}000$).
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{figures/diag_metric_match.pdf}
+    \caption[Matching of alarms to drift points]{Matching of alarms to drift points within the tolerance window.}
+    \label{fig:metric-match}
+\end{figure}
 
-\textbf{Streams without drift.} Every alarm is a false alarm, normalised per $10{,}000$ samples.
+An alarm at time $a$ matches drift point $p$ if $p \leq a \leq p + T$, with tolerance $T = 500$ samples for abrupt, recurring and INSECTS drift and $T = 1{,}500$ samples for gradual and incremental drift, whose transitions last 1,000 samples. Each drift point takes its first matching alarm. Every other alarm is a false alarm, including a second alarm inside the window of a drift point that is already matched. In the example of Figure~\ref{fig:metric-match}, the first drift point is detected after a delay $a - p$, the second is missed and counts with the full tolerance $T$, and the two alarms outside the shaded windows are false. From the matched and unmatched alarms, the measures in Table~\ref{tab:metrics} are computed for every run.
 
-\textbf{Feature attribution ($H_4$).} At the first detection of each drift point on synthetic and injected streams, $\mathrm{Precision}@k$ measures the fraction of the $k$ true drifting features placed among the top $k$ TreeSHAP ranks (chance baseline $k/d$), and top-$1$ rate gives the fraction where the single highest-ranked feature truly drifted.
+\begin{table}[H]
+\centering
+\caption[Evaluation measures]{Evaluation measures, the streams on which they are computed and the better direction.}
+\label{tab:metrics}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}p{6.5cm}>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}p{1.2cm}}
+\toprule
+Measure & Definition & Streams & Better \\
+\midrule
+Recall & Fraction of drift points matched by an alarm & With drift & Higher \\
+\addlinespace[2pt]
+Mean time to detection (MTD) & Mean of $a - p$ over all drift points, with a missed drift point counted as $T$ & With drift & Lower \\
+\addlinespace[2pt]
+Delay when detected & Mean of $a - p$ over the matched drift points only & With drift & Lower \\
+\addlinespace[2pt]
+False alarms per stream & Number of unmatched alarms & With drift & Lower \\
+\addlinespace[2pt]
+False alarms per $10^4$ samples & Number of alarms divided by the stream length, times $10^4$ & Without drift & Lower \\
+\addlinespace[2pt]
+$\mathrm{Precision}@k$ & Fraction of the $k$ shifted features among the top $k$ of the TreeSHAP ranking; chance is $k/d$ & Synthetic, injected & Higher \\
+\addlinespace[2pt]
+Top-1 rate & Fraction of detections whose highest ranked feature was shifted & Synthetic, injected & Higher \\
+\addlinespace[2pt]
+Draws per test & Number of null draws in one permutation test & With a test & Lower \\
+\addlinespace[2pt]
+Runtime & Wall-clock seconds per run & INSECTS & Lower \\
+\addlinespace[2pt]
+Prequential accuracy & Accuracy of a Hoeffding tree reset at every alarm & Unannotated & Higher \\
+\bottomrule
+\end{tabular}
+\end{table}
 
-\textbf{Cost ($H_3$).} Null draws per test are logged identically across runs, and detector runtime is measured sequentially on the four annotated INSECTS streams (20 label-shuffled run pairs and 8 alternating history-null run pairs).
+MTD uses both the detected and the missed drift points, so that detectors with different recall remain comparable: a detector cannot lower its MTD by missing the hard drift points. The delay when detected is reported beside it to show how fast a detector is when it does detect. The feature ranking ($H_4$) is scored at the first detection of each drift point on the synthetic and injected streams, where the shifted features are known. The runtime was measured one run at a time on the four annotated INSECTS streams, with 20 run pairs with label shuffling and 8 alternating run pairs with the history null. For the unannotated streams, following \citet{Lukats2024}, a Hoeffding tree \citep{Domingos2000} is tested on each sample and then trained on it, the prequential scheme of \citet{Gama2013Eval}, and it is reset at every alarm; a detector that alarms at real changes should keep this accuracy high without alarming too often.
 
-\textbf{Unannotated streams.} Following \citet{Lukats2024}, a Hoeffding tree \citep{Domingos2000} is evaluated prequentially and reset at every alarm. Prequential accuracy and total alarm count are reported for each stream.
-
-\section{Statistical Analysis}
+\section{Statistical Test Setup}
 \label{sec:stats}
 \label{sec:hypotheses}
+Each stream was run with ten seeds. Treating these runs as independent samples would overstate the evidence, because runs on the same stream are not independent, so every measure is first averaged over the seeds of a stream, and the tests compare these stream means.
 
-To prevent pseudo-replication across repeated random seeds, each metric is first averaged across seeds per stream, and hypothesis tests compare these stream means. Table~\ref{tab:test-plan} specifies the hypothesis tests and decision rules for the hypotheses introduced in Section~\ref{sec:ch3-hypotheses}.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{figures/diag_stats_flow.pdf}
+    \caption[Statistical test setup]{Steps from the runs to the decision on a hypothesis.}
+    \label{fig:stats-flow}
+\end{figure}
 
-\begin{table}[!htbp]
+For each hypothesis, the difference between EADD and its comparator is computed on every stream, a one-sided test checks the predicted direction of these differences, and Holm's method adjusts the $p$-values of the primary tests (Figure~\ref{fig:stats-flow}). The paired comparisons use one-sided Wilcoxon signed-rank tests \citep{Wilcoxon1945} over the non-zero differences, because differences of stream means over 6 to 21 streams cannot be assumed to be normally distributed. Holm's step-down procedure \citep{Holm1979} controls the family-wise Type~I error at $\alpha = 0.05$ over the four primary comparisons of EADD with D3-LightGBM, the three parts of $H_1$ and $H_2$, and is less conservative than a Bonferroni correction. Comparisons with the original D3 are reported as secondary tests.
+
+
+Each hypothesis has its own test and decision rule (Table~\ref{tab:test-plan}). In the MTD of $H_1$ on gradual and incremental drift, a missed drift counts as 1,500 samples. $H_3$ is a claim of equivalence, so it is tested with two one-sided tests (TOST) \citep{Schuirmann1987}. The margins are 0.05 for recall, 50 samples for MTD, 0.5 for false alarms per stream and 1.0 for false alarms per $10^4$ samples, and $H_3$ is supported only if all four tests reject at 0.05, so no further correction is needed. A one-sided Wilcoxon test compares the number of draws per test on the 22 of 29 streams on which at least one test ran. For the comparison with the online detectors, the Friedman test \citep{Friedman1937} and the Nemenyi critical difference \citep{Demsar2006} compare the mean ranks of all detectors, and Holm's method adjusts the 12 pairwise comparisons of EADD with the online detectors.
+
+\begin{table}[H]
 \centering
-\caption[Statistical tests of the main evaluation]{Prespecified hypothesis tests and decision rules in the main evaluation.}
+\caption[Statistical tests of the main evaluation]{Hypothesis tests and decision rules of the main evaluation.}
 \label{tab:test-plan}
 \small
-\begin{tabular}{>{\raggedright\arraybackslash}p{1.9cm}>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{4.4cm}}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.8cm}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{2.2cm}>{\raggedright\arraybackslash}p{2.75cm}>{\raggedright\arraybackslash}p{2.55cm}}
 \toprule
-Hypothesis & Streams & Metric & Test \\
+Hyp. & Comparison & Streams & Measure & Test & Supported If \\
 \midrule
-$H_1$ (recall) & 14 slow drift & recall & Wilcoxon, EADD higher, Holm \\
-\addlinespace
-$H_1$ (MTD) & 14 slow drift & MTD & Wilcoxon, EADD lower, Holm \\
-\addlinespace
-$H_1$ (abrupt) & 7 abrupt & MTD & non-inferiority, margin 50, Holm \\
-\addlinespace
-$H_2$ & 6 autocorrelated & false alarms per $10^4$ & Wilcoxon, EADD lower, Holm \\
-\addlinespace
-$H_3$ (equiv.) & 21 drift, 8 no drift & recall, MTD, false alarms & TOST, margins 0.05, 50, 0.5, 1.0 \\
-\addlinespace
-$H_3$ (cost) & 22 with tests & draws per test & Wilcoxon, ASPT lower \\
-\addlinespace
-$H_4$ & 21 drift & $\mathrm{Precision}@k$ & Wilcoxon, above $k/d$ \\
+$H_1$ & EADD vs D3-LightGBM & 14 gradual or incremental & Recall & Wilcoxon, Holm & EADD higher \\
+ & & 14 gradual or incremental & MTD & Wilcoxon, Holm & EADD lower \\
+ & & 7 abrupt & MTD & Non-inferiority, Holm & At most 50 samples higher \\
+\midrule
+$H_2$ & EADD vs D3-LightGBM and D3 & 6 autocorrelated & False alarms per $10^4$ & Wilcoxon, Holm & EADD lower \\
+\midrule
+$H_3$ & ASPT vs full test & 21 drift, 8 no drift & Recall, MTD, false alarms & TOST & Within all four margins \\
+ & & 22 with tests & Draws per test & Wilcoxon & ASPT lower \\
+\midrule
+$H_4$ & TreeSHAP vs chance & 21 drift & $\mathrm{Precision}@k$ & Wilcoxon & Above $k/d$ \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-All Wilcoxon tests in Table~\ref{tab:test-plan} are one-sided. A missed drift counts as 1,500 samples in the slow-drift MTD, the $H_3$ margins apply to recall, MTD, false alarms per stream and false alarms per $10^4$ samples in that order, and the cost test uses the 22 of 29 streams on which at least one test ran. Paired contrasts in $H_1$ to $H_4$ use one-sided Wilcoxon signed-rank tests \citep{Wilcoxon1945} over non-zero differences because stream-level metric differences across $n = 6$ to $21$ datasets cannot be assumed Gaussian. To control the family-wise Type~I error rate at $\alpha = 0.05$ without the unnecessary conservatism of a single-step Bonferroni adjustment, Holm's step-down procedure \citep{Holm1979} is applied to the four primary EADD-versus-D3-LightGBM tests across $H_1$ (slow-drift recall, slow-drift MTD, 50-sample abrupt non-inferiority) and $H_2$ (autocorrelated false alarms), while comparisons against original D3 are reported as secondary tests. Hypothesis $H_3$ evaluates practical equivalence jointly across all four metrics via two one-sided tests (TOST) \citep{Schuirmann1987} using the intersection--union principle at $0.05$ per metric (requiring all four margins to reject simultaneously without additional multiplicity penalty), alongside a one-sided test on permutation draws. For multi-detector benchmarking including the online baselines, omnibus ranks are tested via the distribution-free Friedman test \citep{Friedman1937} and Nemenyi critical difference \citep{Demsar2006}, and the 12 pairwise EADD-versus-online contrasts are adjusted jointly by Holm's method. To measure empirical false-rejection rates of the history-null permutation test directly without the $\tau = 0.7$ gate or ASPT stopping, 1,000 standalone no-drift checks are evaluated per cell across five stationary distributions (independent Gaussian, shuffled Electricity, shuffled PokerHand, AR(1) $\rho = 0.3$ and AR(1) $\rho = 0.5$) and two buffer states (steady state with 99 draws, and first post-alarm check with 31 windows), reporting rejection rates at $p \leq 0.05$ with one-sided 95\% Clopper--Pearson upper bounds \citep{ClopperPearson1934} against a $0.075$ reference margin.
-
-\section{Prespecified Design and Sequence of Experiments}
-\label{sec:design}
-\label{sec:proposal-changes}
-Evaluation stages progressed across disjoint blocks of random seeds with hypotheses, datasets and decision rules fixed prior to each batch, as summarised in Table~\ref{tab:experiments}.
-
-\begin{table}[!htbp]
-\centering
-\caption[Evaluation stages]{Summary of evaluation stages, streams, detectors and random seeds.}
-\label{tab:experiments}
-\small
-\begin{tabular}{>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{4.8cm}>{\raggedright\arraybackslash}p{2.2cm}>{\raggedright\arraybackslash}p{3.4cm}}
-\toprule
-Stage & Streams and detectors & Seeds & Purpose \\
-\midrule
-Exploratory benchmark & 42 streams; EADD and D3 variants, 6 benchmark detectors & 42--442 & ablation and benchmark \\
-\addlinespace
-Confirmatory runs & 35 streams; EADD, D3-LightGBM, D3 & 1000--1009, 2000--2009 & replication \\
-\addlinespace
-Main evaluation & 34 streams; EADD, EADD full test, D3-LightGBM, D3 & 3000--3009 & hypothesis tests \\
-\addlinespace
-Online comparison & 34 streams; 3 online detectors & 3000--3002 & online baselines \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-The exploratory benchmark used 20 drift, 4 INSECTS, 9 no-drift and 9 unannotated streams over five seeds (three for the unannotated streams), and the single standalone tests of the main evaluation used seeds 3000--3999. After the exploratory benchmark motivated focusing $H_1$ on slow drift and adding $H_4$, confirmatory runs evaluated seeds 1000--1009 (followed by $H_2$ autocorrelated runs on seeds 2000--2009), and the main evaluation tested all four hypotheses ($H_1$--$H_4$) on fresh seeds 3000--3009. Three targeted follow-up checks on seeds 3000--3009 examined univariate feature rankings at EADD alarms, reservoir versus history-null ablation on autocorrelated streams, and history-null runtime without changing the $H_1$--$H_4$ test protocols. The thesis scope remains faithful to investigating adversarial validation without labels, comparing multivariate unsupervised detectors rather than per-feature ADWIN or KSWIN combinations requiring separate multi-alarm aggregation rules.
-
-\section{Implementation}
-\label{sec:implementation}
-Experiments ran in Python 3.13 (LightGBM 4.7.0, scikit-learn 1.9.1, NumPy 2.5.4, river 0.26.1) on an Apple~M4 CPU workstation (16\,GB unified memory, macOS), with online Alibi Detect baselines executed in a separate Python 3.12 (NumPy 1.26, single-threaded PyTorch CPU) environment. All LightGBM and baseline models ran single-threaded (\texttt{n\_jobs=1}) on CPU without GPU acceleration, parallelising solely across independent random seeds (up to ten worker processes). Data loaders and benchmark baselines preserve the open-source unit tests of \citet{Lukats2024}, while EADD uses an isolated random number generator for permutations so ASPT and full-test runs share identical reservoirs whenever test outcomes match. Chapter~\ref{chap:results} reports measured sequential wall-clock runtimes ($116\text{ s}$ per 4-stream INSECTS batch without permutations, $210\text{ s}$ with ASPT vs.\ $453\text{ s}$ full label-shuffling test, and $322\text{ s}$ vs.\ $569\text{ s}$ with the history null), and Appendix~\ref{app:implementation} lists full hyperparameters and repository links.
+The false rejection rate of the history-null test is also measured directly, without the $\tau = 0.7$ gate and without early stopping. For each of five stationary distributions (independent Gaussian, shuffled Electricity, shuffled PokerHand, and AR(1) with $\rho = 0.3$ and $\rho = 0.5$) and two buffer states (steady state with 99 draws, and the first check after an alarm with 31 windows), 1,000 single checks without drift are run. The rejection rate at $p \leq 0.05$ is reported with its one-sided 95\% Clopper-Pearson upper bound \citep{ClopperPearson1934} and compared with a reference margin of 0.075.

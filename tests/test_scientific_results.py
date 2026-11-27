@@ -38,6 +38,8 @@ def table_rows(label):
         if "&" in row:
             row = re.sub(r"\\(?:midrule|addlinespace|quad)\b", "", row)
             row = re.sub(r"\\best\{[^}]+\}\{([^}]+)\}", r"\1", row)
+            row = re.sub(r"\\textbf\{([^}]+)\}", r"\1", row)
+            row = re.sub(r"(?<=\d),(?=\d{3})", "", row).replace("$<$", "{<}")
             rows.append([cell.strip() for cell in row.split("&")])
     return rows
 
@@ -57,11 +59,9 @@ class ScientificResults(unittest.TestCase):
         variants = {
             "D3 (logistic regression)": "D3 (500/200, every 50)",
             "D3-LightGBM": "D3-LightGBM (500/200, every 50)",
-            "EADD, parts off": "EADD parts: sliding, threshold only",
-            "+ ASPT": "EADD parts: sliding + ASPT",
-            "+ reservoir": "EADD parts: reservoir, threshold only",
-            "+ reservoir + ASPT": "EADD (fixed)",
-            "+ reservoir + ASPT + history null (EADD)": "EADD (fixed, history null, stride 10)",
+            "EADD, sliding reference only": "EADD parts: sliding, threshold only",
+            "EADD, reservoir added": "EADD parts: reservoir, threshold only",
+            "EADD, all components": "EADD (fixed, history null, stride 10)",
         }
         streams = read_csv(BENCHMARK / "per_stream.csv")
         patterns = {(r["variant"], r["drift_type"]): float(r["recall"])
@@ -74,7 +74,7 @@ class ScientificResults(unittest.TestCase):
                 data = [r for r in streams if r["variant"] == variant]
                 self.assertEqual(len({r["dataset"] for r in data}), len(data))
                 self.assertEqual(len(data), 20)
-                expected = [patterns[variant, p] for p in ("gradual", "incremental")]
+                expected = [patterns[variant, p] for p in ("abrupt", "gradual", "incremental", "recurring")]
                 expected.extend(mean(float(r[m]) for r in data) for m in ("recall", "mtd", "fa"))
                 self.check_numbers(cells, expected)
 
@@ -101,13 +101,13 @@ class ScientificResults(unittest.TestCase):
         bounds = {(r["source"], r["config"]): float(r["upper95"])
                   for r in read_csv(FINAL / "h2a.csv")}
         sources = {"Gaussian, independent": "iid", "Shuffled Electricity": "real_elec",
-                   "Shuffled PokerHand": "real_poker", "AR 0.3": "ar0.3", "AR 0.5": "ar0.5"}
+                   "Shuffled PokerHand": "real_poker", "AR(1), $\\rho = 0.3$": "ar0.3", "AR(1), $\\rho = 0.5$": "ar0.5"}
         seen = []
         source = None
         for label, state, *cells in table_rows("validity"):
             if label:
                 source = sources[label]
-            key = (source, {"Steady": "history10", "After alarm": "warm31"}[state])
+            key = (source, {"Steady state": "history10", "After an alarm": "warm31"}[state])
             seen.append(key)
             values = draws[key].values()
             self.assertEqual(len(values), 1000)
@@ -139,9 +139,10 @@ class ScientificResults(unittest.TestCase):
             if not row[2]:  # The cost test has no equivalence margin.
                 result, = [r for r in results if r["hypothesis"].startswith("H3b")]
             else:
-                metrics = {"recall": "recall", "MTD": "mtd", "FA per stream": "fa",
-                           "FA per 10k (no drift)": "fa_per_10k"}
-                metric = metrics[row[0].split(":")[-1].strip()]
+                metrics = {"Recall": "recall", "MTD (samples)": "mtd",
+                           "False alarms per drift stream": "fa",
+                           "False alarms per $10^4$ samples, no drift": "fa_per_10k"}
+                metric = metrics[row[0]]
                 result, = [r for r in results if f"equivalent {metric} on" in r["hypothesis"]]
                 margin = float(re.search(r"margin ([0-9.]+)\)", result["hypothesis"])[1])
                 self.check_numbers([row[2]], [margin])
@@ -171,7 +172,7 @@ class ScientificResults(unittest.TestCase):
             )
         pattern = None
         tested = []
-        for label, variant, _, mtd, delay, _ in table_rows("h1"):
+        for label, variant, _, _, mtd, delay, _ in table_rows("h1"):
             if label:
                 pattern = label
             if pattern == "Incremental":

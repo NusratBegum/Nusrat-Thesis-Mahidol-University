@@ -2,8 +2,8 @@
 
 This appendix lists the hyperparameters and settings of EADD used in the final test, so that the runs can be reproduced. The code, experiment logs and analysis scripts are available at \url{https://github.com/NusratBegum/unsupervised-concept-drift-detection}.
 
-\section{Adversarial Classifier (LightGBM)}
-The adversarial classifier uses LightGBM \citep{Ke2017} with the fixed standard tree configuration in Table~\ref{tab:lgbm-params} across all datasets rather than dataset-specific tuning, keeping per-check cost constant across EADD and D3-LightGBM. D3-LightGBM, the LightGBM variant of D3 used in the experiments, uses the exact same configuration. The default binary log-loss metric is not used, because no early stopping is applied.
+\section{LightGBM Classifier}
+The window classifier uses LightGBM \citep{Ke2017} with the fixed standard tree configuration in Table~\ref{tab:lgbm-params} across all datasets rather than dataset-specific tuning, keeping per-check cost constant across EADD and D3-LightGBM. D3-LightGBM, the LightGBM variant of D3 used in the experiments, uses the exact same configuration. The default binary log-loss metric is not used, because no early stopping is applied.
 
 \begin{table}[!htbp]
 \centering
@@ -24,7 +24,7 @@ Threads & 1 \\
 \end{tabular}
 \end{table}
 
-\section{Baseline Settings}
+\section{Baseline Detector Settings}
 In the main evaluation, D3 uses logistic regression with the liblinear solver, default L2 penalty ($C = 1.0$) and unscaled stream features, matching the reference implementation. MMD-Online, LSDD-Online and CVM-Online use Alibi Detect defaults (Gaussian RBF kernels for MMD and LSDD, CPU backend, one thread, unscaled stream features) calibrated with an expected run time of 2,500 samples, window size 50, 500 reference samples and 25,000 bootstrap draws (100,000 for CVM-Online). The six benchmark detectors of \citet{Lukats2024} use the settings in Table~\ref{tab:benchmark-settings}, each with 500 reference samples.
 
 \begin{table}[!htbp]
@@ -45,10 +45,10 @@ UDetect & 25 training windows of 500 samples \\
 \end{tabular}
 \end{table}
 
-\section{Execution Environment and Runtime}
-All experiments executed on CPU without GPU acceleration (Apple~M4 workstation, 16\,GB unified memory, macOS; Section~\ref{sec:implementation}) using single-threaded detector workers (one thread for LightGBM and for PyTorch in Alibi Detect), parallelised only across independent random seeds (up to ten processes). In matched sequential 4-stream INSECTS timing benchmarks reported in Chapter~\ref{chap:results}, baseline 5-fold LightGBM checks without permutation testing required $116\text{ s}$ per run, ASPT reduced history-null runtime from $569\text{ s}$ to $322\text{ s}$ per run (seeds 42 and 142), and label-shuffling ASPT reduced runtime from $453\text{ s}$ to $210\text{ s}$ per run.
+\section{Experiment Environment and Runtime}
+All experiments ran on the CPU of an Apple~M4 workstation with 16\,GB of memory and no GPU (Section~\ref{sec:implementation}). Every detector used one thread, for LightGBM and for PyTorch in Alibi Detect, and only independent runs were executed in parallel, up to ten at a time. The runtimes in Chapter~\ref{chap:results} were measured one run at a time on the four INSECTS streams: the 5-fold LightGBM checks alone took 116 seconds per run, ASPT with the history null cut the runtime from 569 to 322 seconds per run (seeds 42 and 142), and ASPT with label shuffling cut it from 453 to 210 seconds per run.
 
-\section{Windowing, Testing and Attribution}
+\section{Windows, Permutation Test and Feature Ranking}
 Table~\ref{tab:eadd-settings} lists the remaining settings of EADD used in the main evaluation.
 
 \begin{table}[!htbp]

@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="418pt" height="226pt" viewBox="0 0 418 226"><defs><marker id="h1A1A1A" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="5" markerHeight="5" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0.8 L10,5 L0,9.2 z" fill="#1A1A1A"/></marker><marker id="h595959" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="5" markerHeight="5" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0.8 L10,5 L0,9.2 z" fill="#595959"/></marker><marker id="h0035AD" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="5" markerHeight="5" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0.8 L10,5 L0,9.2 z" fill="#0035AD"/></marker><marker id="h006C6C" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="5" markerHeight="5" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0.8 L10,5 L0,9.2 z" fill="#006C6C"/></marker><marker id="hD55E00" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="5" markerHeight="5" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0.8 L10,5 L0,9.2 z" fill="#D55E00"/></marker></defs><rect width="418" height="226" fill="white"/><text x="47.00" y="11.00" font-family="Arial, Helvetica, sans-serif" font-size="8.5" text-anchor="middle" font-weight="bold" font-style="normal" fill="#1A1A1A">Source</text>
+<text x="170.00" y="11.00" font-family="Arial, Helvetica, sans-serif" font-size="8.5" text-anchor="middle" font-weight="bold" font-style="normal" fill="#1A1A1A">Preparation</text>
+<text x="295.00" y="11.00" font-family="Arial, Helvetica, sans-serif" font-size="8.5" text-anchor="middle" font-weight="bold" font-style="normal" fill="#1A1A1A">Stream Group</text>
+<text x="358.00" y="11.00" font-family="Arial, Helvetica, sans-serif" font-size="8.5" text-anchor="middle" font-weight="bold" font-style="normal" fill="#1A1A1A">Main</text>
+<text x="392.00" y="11.00" font-family="Arial, Helvetica, sans-serif" font-size="8.5" text-anchor="middle" font-weight="bold" font-style="normal" fill="#1A1A1A">Benchmark</text>
+<polyline points="0.00,16.00 418.00,16.00" fill="none" stroke="#595959" stroke-width="0.6" stroke-linejoin="miter"/>
+<text x="0.00" y="31.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="start" font-weight="bold" font-style="normal" fill="#595959">Drift at Known Points</text>
+<rect x="0.50" y="36.00" width="93.00" height="20.00" rx="2" fill="white" stroke="#595959" stroke-width="1.0"/>
+<text x="47.00" y="49.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="middle" font-weight="bold" font-style="normal" fill="#1A1A1A">Gaussian Generator</text>
+<rect x="100.50" y="36.00" width="139.00" height="20.00" rx="2" fill="white" stroke="#595959" stroke-width="1.0"/>
+<polyline points="105.00,49.50 105.80,49.50 106.60,49.50 107.40,49.50 108.20,49.50 109.00,49.50 109.80,49.50 110.60,49.50 111.40,49.50 112.20,49.50 113.00,49.50 113.80,49.50 114.60,45.30 115.40,45.30 116.20,45.30 117.00,45.30 117.80,45.30 118.60,45.30 119.40,45.30 120.20,45.30 121.00,45.30 121.80,45.30 122.60,45.30 123.40,45.30 124.20,41.10 125.00,41.10 125.80,41.10 126.60,41.10 127.40,41.10 128.20,41.10 129.00,41.10 129.80,41.10 130.60,41.10 131.40,41.10 132.20,41.10 133.00,41.10" fill="none" stroke="#1A1A1A" stroke-width="0.9" stroke-linejoin="miter"/>
+<text x="139.00" y="49.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="start" font-weight="normal" font-style="normal" fill="#1A1A1A">Shift 3 of 10 Features</text>
+<rect x="248.50" y="36.00" width="93.00" height="20.00" rx="2" fill="#E6F0F0" stroke="#006C6C" stroke-width="1.0"/>
+<text x="295.00" y="49.20" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="middle" font-weight="bold" font-style="normal" fill="#006C6C">Synthetic Drift (4)</text>
+<polyline points="94.50,46.00 99.50,46.00" fill="none" stroke="#595959" stroke-width="1.0" marker-end="url(#h595959)" stroke-linejoin="miter"/>
+<polyline points="240.50,46.00 247.50,46.00" fill="none" stroke="#595959" stroke-width="1.0" marker-end="url(#h595959)" stroke-linejoin="miter"/>
+<circle cx="358.00" cy="46.00" r="4.2" fill="#006C6C"/>
+<circle cx="392.00" cy="46.00" r="4.2" fill="#006C6C"/>
+<rect x="0.50" y="62.00" width="93.00" height="20.00" rx="2" fill="white" stroke="#595959" stroke-width="1.0"/>
+<text x="47.00" y="75.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="middle" font-weight="bold" font-style="normal" fill="#1A1A1A">Six Real Datasets</text>
+<rect x="100.50" y="62.00" width="139.00" height="20.00" rx="2" fill="white" stroke="#595959" stroke-width="1.0"/>
+<polyline points="105.00,75.50 105.80,75.50 106.60,75.50 107.40,75.50 108.20,75.50 109.00,75.50 109.80,75.50 110.60,75.50 111.40,75.50 112.20,75.50 113.00,75.50 113.80,75.50 114.60,71.30 115.40,71.30 116.20,71.30 117.00,71.30 117.80,71.30 118.60,71.30 119.40,71.30 120.20,71.30 121.00,71.30 121.80,71.30 122.60,71.30 123.40,71.30 124.20,67.10 125.00,67.10 125.80,67.10 126.60,67.10 127.40,67.10 128.20,67.10 129.00,67.10 129.80,67.10 130.60,67.10 131.40,67.10 132.20,67.10 133.00,67.10" fill="none" stroke="#1A1A1A" stroke-width="0.9" stroke-linejoin="miter"/>
+<text x="139.00" y="75.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="start" font-weight="normal" font-style="normal" fill="#1A1A1A">Shuffle Rows, Then Shift</text>
+<rect x="248.50" y="62.00" width="93.00" height="20.00" rx="2" fill="#E6F0F0" stroke="#006C6C" stroke-width="1.0"/>
+<text x="295.00" y="75.20" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="middle" font-weight="bold" font-style="normal" fill="#006C6C">Injected Drift (18)</text>
+<polyline points="94.50,72.00 99.50,72.00" fill="none" stroke="#595959" stroke-width="1.0" marker-end="url(#h595959)" stroke-linejoin="miter"/>
+<polyline points="240.50,72.00 247.50,72.00" fill="none" stroke="#595959" stroke-width="1.0" marker-end="url(#h595959)" stroke-linejoin="miter"/>
+<circle cx="358.00" cy="72.00" r="4.2" fill="#006C6C"/>
+<circle cx="392.00" cy="72.00" r="4.2" fill="#006C6C"/>
+<rect x="0.50" y="88.00" width="93.00" height="20.00" rx="2" fill="white" stroke="#595959" stroke-width="1.0"/>
+<text x="47.00" y="101.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="middle" font-weight="bold" font-style="normal" fill="#1A1A1A">INSECTS Sensor Data</text>
+<rect x="100.50" y="88.00" width="139.00" height="20.00" rx="2" fill="white" stroke="#595959" stroke-width="1.0"/>
+<polyline points="105.00,100.80 105.80,100.63 106.60,100.46 107.40,100.30 108.20,100.13 109.00,99.96 109.80,99.79 110.60,99.62 111.40,99.46 112.20,99.29 113.00,99.12 113.80,98.95 114.60,98.78 115.40,98.62 116.20,98.45 117.00,98.28 117.80,98.11 118.60,97.94 119.40,93.80 120.20,93.94 121.00,94.08 121.80,94.22 122.60,94.36 123.40,94.50 124.20,94.64 125.00,94.78 125.80,94.92 126.60,95.06 127.40,95.20 128.20,95.34 129.00,95.48 129.80,95.62 130.60,95.76 131.40,95.90 132.20,96.04 133.00,96.18" fill="none" stroke="#1A1A1A" stroke-width="0.9" stroke-linejoin="miter"/>
+<text x="139.00" y="101.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="start" font-weight="normal" font-style="normal" fill="#1A1A1A">Kept in Recorded Order</text>
+<rect x="248.50" y="88.00" width="93.00" height="20.00" rx="2" fill="#E6F0F0" stroke="#006C6C" stroke-width="1.0"/>
+<text x="295.00" y="101.20" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="middle" font-weight="bold" font-style="normal" fill="#006C6C">Annotated Drift (4)</text>
+<polyline points="94.50,98.00 99.50,98.00" fill="none" stroke="#595959" stroke-width="1.0" marker-end="url(#h595959)" stroke-linejoin="miter"/>
+<polyline points="240.50,98.00 247.50,98.00" fill="none" stroke="#595959" stroke-width="1.0" marker-end="url(#h595959)" stroke-linejoin="miter"/>
+<circle cx="358.00" cy="98.00" r="4.2" fill="white" stroke="#BFBFBF" stroke-width="1.0"/>
+<circle cx="392.00" cy="98.00" r="4.2" fill="#006C6C"/>
+<text x="0.00" y="124.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="start" font-weight="bold" font-style="normal" fill="#595959">No Drift</text>
+<rect x="0.50" y="129.00" width="93.00" height="20.00" rx="2" fill="white" stroke="#595959" stroke-width="1.0"/>
+<text x="47.00" y="142.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="middle" font-weight="bold" font-style="normal" fill="#1A1A1A">Generator, Real Data</text>
+<rect x="100.50" y="129.00" width="139.00" height="20.00" rx="2" fill="white" stroke="#595959" stroke-width="1.0"/>
+<polyline points="105.00,138.61 105.80,138.22 106.60,139.34 107.40,138.04 108.20,139.08 109.00,138.70 109.80,138.01 110.60,139.02 111.40,137.96 112.20,138.85 113.00,138.04 113.80,138.08 114.60,138.83 115.40,139.73 116.20,138.16 117.00,138.38 117.80,139.29 118.60,140.00 119.40,139.17 120.20,138.77 121.00,140.07 121.80,137.98 122.60,139.80 123.40,138.53 124.20,138.20 125.00,138.14 125.80,138.57 126.60,139.71 127.40,138.28 128.20,139.18 129.00,139.31 129.80,138.71 130.60,139.11 131.40,138.02 132.20,138.01 133.00,138.34" fill="none" stroke="#1A1A1A" stroke-width="0.9" stroke-linejoin="miter"/>
+<text x="139.00" y="142.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="start" font-weight="normal" font-style="normal" fill="#1A1A1A">No Shift, Rows Shuffled</text>
+<rect x="248.50" y="129.00" width="93.00" height="20.00" rx="2" fill="#E6EBF7" stroke="#0035AD" stroke-width="1.0" stroke-dasharray="3,1.6"/>
+<text x="295.00" y="142.20" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="middle" font-weight="bold" font-style="normal" fill="#0035AD">General No Drift (8)</text>
+<polyline points="94.50,139.00 99.50,139.00" fill="none" stroke="#595959" stroke-width="1.0" marker-end="url(#h595959)" stroke-linejoin="miter"/>
+<polyline points="240.50,139.00 247.50,139.00" fill="none" stroke="#595959" stroke-width="1.0" marker-end="url(#h595959)" stroke-linejoin="miter"/>
+<circle cx="358.00" cy="139.00" r="4.2" fill="#006C6C"/>
+<circle cx="392.00" cy="139.00" r="4.2" fill="#006C6C"/>
+<rect x="0.50" y="155.00" width="93.00" height="20.00" rx="2" fill="white" stroke="#595959" stroke-width="1.0"/>
+<text x="47.00" y="168.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="middle" font-weight="bold" font-style="normal" fill="#1A1A1A">AR(1) Simulator</text>
+<rect x="100.50" y="155.00" width="139.00" height="20.00" rx="2" fill="white" stroke="#595959" stroke-width="1.0"/>
+<polyline points="105.00,164.57 105.80,165.52 106.60,165.03 107.40,164.50 108.20,163.03 109.00,163.07 109.80,165.32 110.60,165.97 111.40,167.52 112.20,167.43 113.00,167.61 113.80,167.40 114.60,164.12 115.40,165.73 116.20,166.44 117.00,166.99 117.80,163.75 118.60,161.07 119.40,160.36 120.20,160.50 121.00,161.91 121.80,162.45 122.60,163.84 123.40,162.99 124.20,163.91 125.00,164.79 125.80,163.72 126.60,166.86 127.40,167.43 128.20,168.95 129.00,167.12 129.80,165.45 130.60,164.78 131.40,164.65 132.20,165.78 133.00,166.04" fill="none" stroke="#1A1A1A" stroke-width="0.9" stroke-linejoin="miter"/>
+<text x="139.00" y="168.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="start" font-weight="normal" font-style="normal" fill="#1A1A1A"><tspan font-style="italic">ρ</tspan> from 0.80 to 0.97</text>
+<rect x="248.50" y="155.00" width="93.00" height="20.00" rx="2" fill="#E6EBF7" stroke="#0035AD" stroke-width="1.0" stroke-dasharray="3,1.6"/>
+<text x="295.00" y="168.20" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="middle" font-weight="bold" font-style="normal" fill="#0035AD">Autocorrelated (6)</text>
+<polyline points="94.50,165.00 99.50,165.00" fill="none" stroke="#595959" stroke-width="1.0" marker-end="url(#h595959)" stroke-linejoin="miter"/>
+<polyline points="240.50,165.00 247.50,165.00" fill="none" stroke="#595959" stroke-width="1.0" marker-end="url(#h595959)" stroke-linejoin="miter"/>
+<circle cx="358.00" cy="165.00" r="4.2" fill="#006C6C"/>
+<circle cx="392.00" cy="165.00" r="4.2" fill="white" stroke="#BFBFBF" stroke-width="1.0"/>
+<text x="0.00" y="191.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="start" font-weight="bold" font-style="normal" fill="#595959">Drift Unknown</text>
+<rect x="0.50" y="196.00" width="93.00" height="20.00" rx="2" fill="white" stroke="#595959" stroke-width="1.0"/>
+<text x="47.00" y="209.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="middle" font-weight="bold" font-style="normal" fill="#1A1A1A">Nine Real Streams</text>
+<rect x="100.50" y="196.00" width="139.00" height="20.00" rx="2" fill="white" stroke="#595959" stroke-width="1.0"/>
+<polyline points="105.00,202.50 105.80,205.30 106.60,208.10 107.40,203.20 108.20,206.00 109.00,208.80 109.80,203.90 110.60,206.70 111.40,209.50 112.20,204.60 113.00,207.40 113.80,202.50 114.60,205.30 115.40,208.10 116.20,203.20 117.00,206.00 117.80,208.80 118.60,203.90 119.40,206.70 120.20,209.50 121.00,204.60 121.80,207.40 122.60,202.50 123.40,205.30 124.20,208.10 125.00,203.20 125.80,206.00 126.60,208.80 127.40,203.90 128.20,206.70 129.00,209.50 129.80,204.60 130.60,207.40 131.40,202.50 132.20,205.30 133.00,208.10" fill="none" stroke="#1A1A1A" stroke-width="0.9" stroke-linejoin="miter"/>
+<text x="139.00" y="209.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="start" font-weight="normal" font-style="normal" fill="#1A1A1A">Kept in Recorded Order</text>
+<rect x="248.50" y="196.00" width="93.00" height="20.00" rx="2" fill="white" stroke="#595959" stroke-width="1.0" stroke-dasharray="0.1,2.2" stroke-linecap="round"/>
+<text x="295.00" y="209.20" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="middle" font-weight="bold" font-style="normal" fill="#595959">Unannotated (9)</text>
+<polyline points="94.50,206.00 99.50,206.00" fill="none" stroke="#595959" stroke-width="1.0" marker-end="url(#h595959)" stroke-linejoin="miter"/>
+<polyline points="240.50,206.00 247.50,206.00" fill="none" stroke="#595959" stroke-width="1.0" marker-end="url(#h595959)" stroke-linejoin="miter"/>
+<circle cx="358.00" cy="206.00" r="4.2" fill="white" stroke="#BFBFBF" stroke-width="1.0"/>
+<circle cx="392.00" cy="206.00" r="4.2" fill="#006C6C"/></svg>
