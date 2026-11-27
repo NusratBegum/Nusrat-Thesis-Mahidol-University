@@ -1,61 +1,127 @@
 \chapter{Literature Review} \label{chap:literature}
 
-\section{Overview}
-Drift detection addresses the problem that the statistical properties of data change over time in a way that affects the validity of a machine learning model \citep{Lu2018, Gama2014}. When users, environments, or relationships between inputs and outputs shift, model accuracy declines unless changes are detected early enough to inspect or update the pipeline \citep{Bayram2022, Sculley2015}. Figure~\ref{fig:feature-drift} illustrates the discriminative view studied in this thesis.
 
-\begin{figure}[!htbp]
+\section{Overview}
+Drift detection addresses the challenge that arises when the statistical characteristics of data evolve over time in a manner that impacts the validity of a machine learning model \citep{Lu2018, Gama2014}. According to \citet{Bayram2022}, when users, environments, or the relationships between labels and features change, model accuracy can diminish. \citet{Gama2014} and \citet{Sculley2015} emphasise that drift detection identifies such modifications early, allowing practitioners to adapt, retrain, or update the model accordingly. A robust understanding of drift types and detection methods is essential for designing effective monitoring systems.
+
+\begin{figure}[H]
     \centering
     \includegraphics[width=\textwidth]{figures/fig_c2st_concept.pdf}
     \caption[Classifier separation under overlap and mean shift]{Classifier separation when reference and current windows overlap and after a mean shift.}
     \label{fig:feature-drift}
 \end{figure}
 
-In panel~(a) of Figure~\ref{fig:feature-drift}, overlapping reference and current windows leave a discriminator performing near chance ($\mathrm{AUC} \approx 0.5$), whereas in panel~(b) a shifted current window (indicated by the mean-shift arrow) enables reliable separation. This chapter reviews related work by method family rather than paper by paper. It establishes the drift taxonomy used in this thesis, contrasts supervised error monitors with statistical, discriminative, clustering and representation-based unsupervised detectors, examines reference window strategies, sequential hypothesis testing and autocorrelation, reviews feature-level drift attribution and evaluation practice, and identifies the research gap addressed by EADD.
+Figure~\ref{fig:feature-drift} illustrates the idea behind the discriminative detectors studied in this thesis. In panel~(a), the reference and current distributions overlap, so a classifier cannot tell their samples apart and its AUC is near 0.5. In panel~(b), the current distribution has shifted, and the classifier separates the two samples with an AUC well above 0.5.
 
-\section{Concept Drift: Definitions and Types}
-\label{sec:lit-types}
-Following \citet{Gama2014}, concept drift between two time points $t_0$ and $t_1$ occurs when $P_{t_0}(X, y) \neq P_{t_1}(X, y)$ for some $X$. Because $P(X, y) = P(y \mid X)\,P(X)$, a change can affect the conditional distribution, the input distribution, or both. \citet{Webb2016} further characterise drift by quantitative properties such as magnitude and duration. Literature surveys categorise drift both by which distributional component changes and by its temporal pattern \citep{Lu2018, Gama2014, Tsymbal2004, Zliobaite2010}.
+\section{Historical Evolution of Drift Detection}
+The study of distribution drift has evolved from foundational statistical concepts to integrated AI governance over roughly seven decades. Table~\ref{tab:timeline} summarises the major eras.
+
+\begin{table}[H]
+\centering
+\caption[Historical evolution of drift detection research]{Historical evolution of drift detection research.}
+\label{tab:timeline}
+\small
+\begin{tabular}{>{\raggedright\arraybackslash}p{3.2cm}>{\raggedright\arraybackslash}p{10.6cm}}
+\toprule
+Era & Key Developments \\
+\midrule
+Early Foundations (1950s--1980s) & Statistical process control and sequential analysis laid the groundwork. \citet{Page1954} introduced the cumulative-sum (CUSUM) change-point test, which remains foundational for sequential change detection. Reservoir sampling \citep{Vitter1985} enabled representative subsampling of data streams. \\
+\addlinespace
+Identification Era (1996--2004) & The term ``concept drift'', already in use since the 1980s, received an influential early treatment \citep{WidmerKubat1996}. \citet{Gama2004} introduced the Drift Detection Method (DDM), which raises warning and drift alerts when the error rate exceeds its minimum by thresholds derived from the binomial distribution, establishing the supervised error-monitoring paradigm. \\
+\addlinespace
+Windowing \& Statistical Tests (2007--2015) & \citet{BifetGavalda2007} proposed ADWIN (Adaptive Windowing), enabling drift detection without fixed window sizes by applying statistical tests over dynamically adjusted sub-windows. Non-parametric tests (KS, MMD) became standard for comparing reference and current distributions \citep{Rabanser2019, Gretton2012}. \\
+\addlinespace
+Deep Learning \& High-Dimensionality (2017--2023) & As models moved to unstructured data, detection shifted toward monitoring internal latent representations \citep{Rabanser2019} and toward two-sample tests on learned deep-kernel features \citep{Liu2020}. \citet{Gozuacik2019} introduced D3, demonstrating that discriminative classifiers could serve as powerful multivariate drift detectors. \citet{LopezPazOquab2017} formalised the classifier two-sample test (C2ST), providing theoretical backing for this approach. \\
+\addlinespace
+Governance \& Attribution Era (2024--2026) & Attention moved toward interpretable and statistically rigorous detection: TRIPODD \citep{TRIPODD2024} introduced feature-interaction hypothesis testing; E-C2ST \citep{EC2ST2024} enabled anytime-valid sequential testing via e-values; HDPD \citep{HDPD2024} decomposed performance gaps into $P(X)$ and $P(y|X)$ components with attributions. Cloud monitoring services compare the feature attributions of production predictions (SHAP values in the case of SageMaker Clarify) with a training baseline \citep{TalySato2021, AWSSageMaker2025}. \citet{AdvAttackDrift2024} exposed vulnerabilities in discriminative detectors to adversarial evasion. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+This progression, from reactive error monitoring to proactive analysis of feature distributions and attributions, provides the historical context for the present work.
+
+\section{Types of Drift}
+Drift can be categorised along two main dimensions: by the nature of the change (what component of the data-generating process is affected) and by the temporal pattern of the change (how the drift manifests over time) \citep{Lu2018, Gama2014}.
 
 \subsection{Drift by Nature of Change}
-Real concept drift is a change in $P(y \mid X)$, with or without a change in $P(X)$, which invalidates learned decision boundaries \citep{Lu2018, Zliobaite2010}. Feature drift is a change in the marginal input distribution $P(X)$. When $P(y \mid X)$ stays unchanged, feature drift is also termed virtual drift \citep{Tsymbal2004, Gama2014} or covariate shift \citep{Shimodaira2000}, and can still degrade predictions in poorly covered regions of the input space. Prior probability drift (label shift) is a change in $P(y)$ while $P(X \mid y)$ remains stable \citep{Zliobaite2010}. A detector observing only $X$ detects changes in $P(X)$ without labels and can warn before error rises, though it cannot separate virtual drift from joint real drift.
+Based on which component of the joint distribution $P(X, y)$ changes, the literature \citep{Lu2018, Gama2014, Tsymbal2004} classifies drift into the following types:
+
+\textbf{Concept Drift (Real Drift):} The conditional distribution $P(y|X)$ changes over time while the feature distribution $P(X)$ may or may not change \citep{Lu2018, Zliobaite2010}. This represents a change in the underlying relationship between inputs and outputs: the ``concept'' the model has learned becomes invalid. For example, a news reader who has bought a house and starts looking for a holiday destination no longer finds articles on dwelling houses relevant but now finds articles on holiday homes relevant, even though the incoming articles themselves remain similar \citep{Gama2014}. Concept drift directly degrades model performance because the learned decision boundaries no longer reflect the true input-output relationship \citep{Lu2018}.
+
+\textbf{Feature Drift (Covariate Drift):} The marginal distribution of input features $P(X)$ changes over time. When the conditional relationship $P(y|X)$ remains stable, the change is called covariate shift or virtual drift \citep{Tsymbal2004, Shimodaira2000}; a change in $P(X)$ can also accompany real concept drift. The ground-truth concept does not change, but the model may encounter inputs outside its training distribution. For example, a fraud detection model trained on transaction patterns from one demographic may receive data from a different user population, even though the definition of fraud remains unchanged. Covariate drift can degrade model performance because the model is exposed to feature regions where it may not generalise well \citep{Shimodaira2000}.
+
+\textbf{Prior Probability Drift (Label Shift):} The marginal distribution of labels $P(y)$ changes over time while $P(X|y)$ remains stable \citep{Zliobaite2010}. This occurs when the prevalence of different classes changes, for instance a seasonal increase in a particular disease that alters the class balance in medical diagnosis. This is also called prior probability shift \citep{Lu2018}.
+
+\textbf{Note on Terminology:} The literature uses varied terminology \citep{Lu2018}. The term ``concept drift'' is sometimes used as an umbrella term for any distribution change affecting model performance \citep{Gama2014}, while others distinguish real concept drift, a change in $P(y|X)$, from virtual concept drift, a change in the data distribution only \citep{Tsymbal2004}. This thesis focuses primarily on covariate (feature) drift detection, as it enables early warning without requiring labels.
 
 \subsection{Drift by Temporal Pattern}
-Drift unfolds over time in four patterns \citep{Lu2018, Gama2014, Zliobaite2010, Webb2016}: abrupt (sudden) shifts between distributions; gradual transitions where old and new distributions interleave; incremental trajectories of small continuous steps that accumulate into a substantial shift; and recurring (seasonal) returns to an earlier regime. Figure~\ref{fig:temporal-patterns} illustrates these four patterns on one drifting feature of the synthetic stream used later in the experiments (seed 0).
+Based on how drift manifests over time, the literature \citep{Lu2018, Gama2014, Zliobaite2010} categorises drift as follows:
 
-\begin{figure}[!htbp]
+\begin{itemize}
+    \item \textbf{Abrupt (Sudden) Drift:} A rapid, discrete change where the data distribution shifts quickly from one state to another within a short time period \citep{Gama2014}.
+
+    \item \textbf{Gradual Drift:} A new distribution progressively replacing the old one over an extended duration, with samples from both distributions interleaved during the transition period \citep{Lu2018}.
+
+    \item \textbf{Incremental Drift:} Small but continuous changes accumulating over time, eventually resulting in a significant distributional shift \citep{Zliobaite2010}.
+
+    \item \textbf{Recurring (Seasonal) Drift:} Previously observed distributions reappearing after some time, often periodically due to cyclical patterns, such as seasonal effects in retail or recurring user behaviour patterns \citep{Lu2018, Gama2014}.
+\end{itemize}
+
+Understanding drift patterns is important for detector design: abrupt drift requires rapid response, gradual drift requires sustained sensitivity, and recurring drift benefits from mechanisms that can recognise previously seen distributions \citep{Gama2014}.
+
+\begin{figure}[H]
     \centering
     \includegraphics[width=\textwidth]{figures/fig_drift_patterns.pdf}
     \caption[Four temporal drift patterns]{Four temporal drift patterns illustrated on one feature of a synthetic stream.}
     \label{fig:temporal-patterns}
 \end{figure}
 
-Each panel in Figure~\ref{fig:temporal-patterns} displays every tenth raw observation in grey, a 200-sample moving mean in green, drift points at samples 5,000, 10,000 and 15,000 as dashed vertical lines, and the 1,000-sample transition bands for gradual and incremental drift. As Section~\ref{sec:lit-reference} discusses below, gradual and incremental transitions challenge detectors that compare only adjacent windows.
+Figure~\ref{fig:temporal-patterns} illustrates the four patterns on one feature of the synthetic stream used in the experiments. Grey points show every tenth sample, the green line is the moving mean of 200 samples, dashed lines mark the drift points, and the shaded bands mark the transitions of 1,000 samples in gradual and incremental drift.
 
-\section{Supervised and Unsupervised Detectors}
-\label{sec:lit-classification}
-Drift detectors are grouped both by their monitored test statistic \citep{Lu2018} and by whether they require ground truth labels \citep{Hinder2024}.
+\subsection{Summary Taxonomy}
+Table~\ref{tab:drift-taxonomy} consolidates the drift classification used throughout this thesis.
 
-\subsection{Supervised Detectors}
-Supervised detectors monitor the deployed model's error stream and therefore require true labels \citep{Gama2014, Gama2004}. Classical sequential and bound-based designs include the Cumulative Sum (CUSUM) and Page--Hinkley tests \citep{Page1954}, the Drift Detection Method (DDM) using binomial error thresholds \citep{Gama2004}, Early Drift Detection Method (EDDM) tracking inter-error distances for gradual change \citep{BaenaGarcia2006}, and Hoeffding-bound moving-average detectors HDDM-A and HDDM-W \citep{FriasBlanco2015}. Because they act directly on prediction errors, their thresholds have a clear link to task performance, yet delayed or missing labels prevent their use in many production settings \citep{Lu2018, Sethi2017}, and they react only after errors increase.
+\begin{table}[H]
+\centering
+\caption[Taxonomy of drift types referenced in this thesis]{Taxonomy of drift types referenced in this thesis.}
+\label{tab:drift-taxonomy}
+\small
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}p{3.2cm}>{\raggedright\arraybackslash}p{7.4cm}}
+\toprule
+Category & Type & Description \\
+\midrule
+\multirow{3}{*}{\parbox{2.5cm}{By Cause \\ \citep{Lu2018, Gama2014}}}
+  & Data / Feature Drift & Change in the input distribution $P(X)$, with or without a change in the relationship to the target. \\
+  & Concept Drift & Change in the conditional $P(y \mid X)$, invalidating learned decision boundaries. \\
+  & Prior Probability Drift & Change in the label distribution $P(y)$ while $P(X \mid y)$ is stable. \\
+\addlinespace
+\multirow{4}{*}{\parbox{2.5cm}{By Pattern \\ \citep{Gama2014, Zliobaite2010}}}
+  & Sudden (Abrupt) & Rapid, discrete shift between two distinct distributions. \\
+  & Gradual & Old concept progressively replaced by a new one over an extended period. \\
+  & Incremental & Small, continuous changes accumulating into a significant shift. \\
+  & Recurring (Seasonal) & Previously observed distributions reappearing, periodically or irregularly. \\
+\bottomrule
+\end{tabular}
+\end{table}
 
-\subsection{Unsupervised Detectors}
-Unsupervised detectors require no labels and instead monitor $P(X)$, model outputs, or internal representations \citep{Tsymbal2004, Hinder2024, Sethi2017}. Most windowing designs compare a reference window against a current window of recent samples and trigger when a distance or classifier statistic exceeds a threshold or hypothesis test. The next sections compare how statistical, discriminative and clustering or density families measure this change before turning to the shared questions of reference maintenance and statistical calibration.
+This thesis focuses primarily on feature (covariate) drift, that is, changes in $P(X)$, because it can be detected without ground-truth labels and provides early warning before model performance degrades.
 
-\section{Statistical and Distance-Based Detectors}
-\label{sec:lit-statistical}
-Statistical detectors test or quantify distribution differences either per feature or jointly \citep{Rabanser2019, Raab2020, BifetGavalda2007}. Univariate methods test individual features: ADWIN compares adaptive sub-window means with formal error bounds \citep{BifetGavalda2007}, KSWIN runs sliding two-sample Kolmogorov--Smirnov (KS) tests per feature \citep{Raab2020}, and the Population Stability Index (PSI) compares binned feature counts against heuristic cutoffs such as $0.25$ \citep{Yurdakul2018}. Univariate tests are lightweight, yet running $d$ separate tests without multiple-testing correction inflates false alarms as $d$ grows, and marginal tests miss pure correlation shifts \citep{Rabanser2019}.
+\section{Classification of Drift Detection Methods}
+Based on surveys of the concept drift literature \citep{Lu2018, Gama2014, Tsymbal2004, Hinder2024}, drift detection methods can be classified along several dimensions. According to \citet{Lu2018}, detection algorithms can be grouped by the test statistic they apply (error rate-based, data distribution-based and multiple hypothesis tests). A further distinction, used in this thesis, is based on label availability: whether the method requires access to ground-truth labels (supervised) or operates without them (unsupervised).
 
-Multivariate kernel, divergence and density-difference methods address this by testing the joint distribution. Examples include information-theoretic divergences over partitioned spaces \citep{Dasu2006, DitzlerPolikar2011}, Maximum Mean Discrepancy (MMD) via kernel mean embeddings \citep{Gretton2012}, and direct least-squares density-difference (LSDD) estimators \citep{Sugiyama2013LSDD, Bu2017, Bu2018}. Their power on tabular streams depends on kernel and bandwidth choices \citep{Gretton2012}, and high dimensional data often require prior representation learning \citep{Rabanser2019, Liu2020}.
+\subsection{Supervised Drift Detection Methods}
+Supervised detectors require ground-truth labels and monitor the error stream of the deployed model \citep{Gama2014, Gama2004}. They assume that a change in error behaviour, such as a higher error rate, errors that occur closer together, or a shift in the mean of a monitored loss, indicates drift \citep{Gama2004, BaenaGarcia2006}. The methods in this group differ mainly in the statistic they track and in the bound they use to decide that a change is significant. DDM compares the error rate and its standard deviation with thresholds derived from the binomial distribution \citep{Gama2004}. EDDM tracks the distance between consecutive errors, which makes it more sensitive to gradual drift \citep{BaenaGarcia2006}. The Page--Hinkley test accumulates the deviations of the monitored signal from its mean \citep{Page1954}, and HDDM-A and HDDM-W replace distributional assumptions with Hoeffding-type bounds, using moving averages for abrupt change and weighted moving averages for gradual change \citep{FriasBlanco2015}.
 
-To prevent repeated window tests from accumulating false alarms across a stream, sequential online variants calibrate thresholds against a target expected run time (ERT) without drift. \citet{CobbSequential2022} develop online calibrated MMD-Online and LSDD-Online updates reducing quadratic MMD complexity from $O(N^2)$ to $O(N)$ per step, and \citet{RossAdams2012} provide an online Cram\'{e}r--von Mises (CVM) test per feature. Implemented in open-source toolkits \citep{AlibiDetect}, these detectors assume a fixed reference sample paired with a short sliding test window.
+Because these methods all watch the model's errors, they share the same strengths and weaknesses. Their alarms are tied directly to model performance, and their thresholds have a clear statistical meaning. However, they need labels, which are often delayed, expensive, or unavailable in production \citep{Lu2018, Sethi2017}. They also react only after drift has already degraded performance, and they cannot detect a change in $P(X)$ that has not yet affected the error rate.
 
-\section{Classifier-Based Detectors and the C2ST}
-\label{sec:lit-c2st}
-Classifier-based (discriminative) detectors train an auxiliary classifier to separate reference samples from current samples \citep{LopezPazOquab2017, Pan2020}, where separation meaningfully above chance ($\mathrm{AUC} \approx 0.5$) indicates distribution shift \citep{Pan2020, Qian2021}. Using only window provenance labels, \citet{LopezPazOquab2017} formalised the classifier two-sample test (C2ST) with a binomial test on held-out accuracy, while permutation tests calibrate rank statistics such as AUC \citep{Good2005}. Recent batch extensions replace $p$-values with anytime-valid e-values in E-C2ST \citep{EC2ST2024} or use contrastive learning via maximum concept discrepancy \citep{MCD2024}, while production monitoring libraries deploy domain classifiers using fixed AUC bands, nonparametric probability tests or constrained localisation tests \citep{Pan2020, Qian2021, NannyML, AlibiDetect}.
+\subsection{Unsupervised Drift Detection Methods}
+Unsupervised drift detection methods do not require ground-truth labels and instead monitor changes in data distribution, model outputs, or internal representations \citep{Tsymbal2004, Hinder2024}. These methods enable earlier detection of distributional shifts, before performance degradation becomes observable, which makes them valuable in production environments with label delays \citep{Sethi2017}.
 
-In the streaming setting, D3 \citep{Gozuacik2019} trains logistic regression between a sliding reference and the current window and signals drift at $\mathrm{AUC} \geq 0.7$ without a statistical test or feature attribution, whereas Margin Density Drift Detection (MD3) tracks samples near a classifier's decision margin using heuristic standard-deviation thresholds \citep{Sethi2017}. Unlike the statistical distance tests reviewed in Section~\ref{sec:lit-statistical}, tree-ensemble classifier two-sample tests evaluate all features jointly and capture nonlinear interactions without choosing a kernel, though they require retraining at each check and statistical calibration. Existing batch C2ST variants specify the test without streaming reference maintenance, whereas streaming D3 provides a sliding loop without calibration or explanation. Table~\ref{tab:method-comparison} contrasts two univariate approaches with this multivariate discriminative approach. The Population Stability Index (PSI) compares binned distributions of a single feature, and a common rule of thumb flags drift when PSI exceeds 0.25 \citep{Yurdakul2018}. The Kolmogorov--Smirnov (KS) test compares cumulative distributions without distributional assumptions and gives exact $p$-values. Both examine one feature at a time, so they miss changes in feature correlations and need a multiple-testing correction when there are many features. A discriminative classifier tests all features jointly and captures interactions, but it must be retrained at every check, its raw AUC has no calibrated threshold, and attributing the drift to features needs an extra step.
+Statistical methods compare a reference window with a current window through hypothesis tests or distance measures \citep{Rabanser2019, Raab2020, BifetGavalda2007}. They differ in what they compare. ADWIN compares the means of sub-windows of an adaptive window and shrinks the window when they differ, with guarantees on its false positive and false negative rates \citep{BifetGavalda2007}. Kolmogorov--Smirnov Windowing (KSWIN) applies the KS test to one feature at a time over sliding windows \citep{Raab2020}, and chi-squared tests play the same role for categorical or discretised features. Divergence measures such as the Kullback--Leibler divergence, the Jensen--Shannon divergence and the Hellinger distance quantify how far apart two estimated distributions are \citep{Dasu2006, DitzlerPolikar2011}, while the Maximum Mean Discrepancy (MMD) compares whole multivariate distributions through kernel embeddings \citep{Gretton2012} and the least-squares density difference (LSDD) estimates the difference between the two densities directly \citep{Sugiyama2013LSDD, Bu2017, Bu2018}.
 
-\begin{table}[!htbp]
+As a group, these methods are label-free: they compare unlabeled reference and current samples with a two-sample test at a chosen significance level \citep{Rabanser2019}. Most of them, however, test one feature at a time. With $d$ features this requires $d$ tests, so unless the significance level is corrected, the probability of at least one false alarm grows with $d$ \citep{Rabanser2019}, and changes in the joint distribution that leave every marginal unchanged are missed. Multivariate tests such as MMD avoid the per-feature problem, but their power depends on the choice of kernel \citep{Gretton2012}. A test repeated at every step of a stream also accumulates false alarms. Online versions of MMD and LSDD therefore calibrate their thresholds by simulation to a target expected run time (ERT) without drift and update the statistic in linear time \citep{CobbSequential2022}, and \citet{RossAdams2012} give an online Cram\'{e}r--von Mises (CVM) test for a single feature. These online detectors, available in Alibi Detect \citep{AlibiDetect}, compare a fixed reference sample with a short sliding window.
+
+\begin{table}[H]
 \centering
 \caption[Comparison of drift detection approaches]{Comparison of two univariate drift detection approaches with the discriminative approach.}
 \label{tab:method-comparison}
@@ -73,90 +139,102 @@ Discriminative classifier & Classifier AUC between old and new data & Multivaria
 \end{tabular}
 \end{table}
 
-\section{Other Unsupervised Detector Families}
-\label{sec:lit-other-unsup}
-Other unsupervised detectors monitor model internals, outputs, clusters, densities, or summary signals. Representation and output monitors apply two-sample tests to autoencoder or deep-kernel embeddings \citep{Rabanser2019, Liu2020, Long2016} or track prediction confidence and entropy \citep{Sethi2017, Hendrycks2017}; however, deep networks are often miscalibrated under shift \citep{Guo2017, Ovadia2019} and require a deployed task model.
+Table~\ref{tab:method-comparison} compares two widely used univariate methods, the Population Stability Index (PSI) and the KS test, with the multivariate discriminative approach used in this thesis. PSI compares the binned distribution of a single feature, and by a rule of thumb a value above 0.25 indicates drift \citep{Yurdakul2018}. The KS test compares cumulative distributions without distributional assumptions. Because PSI and the KS test are univariate, monitoring $d$ features requires $d$ separate tests. The discriminative approach instead tests the joint distribution of all $d$ features with a single classifier.
 
-Benchmark comparisons on tabular streams \citep{Lukats2024} cover clustering, density and signal-reduction detectors alongside D3: clustering methods such as CSDDM \citep{CSDDM2021} and UCDD \citep{UCDD2020} monitor cluster statistics or pseudo-label boundaries; density methods including SPLL \citep{SPLL2013}, NN-DVI \citep{NNDVI2018}, OCDD \citep{OCDD2021} and BNDM \citep{BNDM2020} flag low-likelihood or out-of-support regions; and reduction methods such as IBDD \citep{IBDD2021} and UDetect \citep{Bashir2017} compare imaged matrices or window dispersion. \citet{Lukats2024} found that sample window size strongly governs false alarms and reaction speed across these detectors, and noted that none identifies which input features changed.
+Discriminative methods train an auxiliary classifier to tell reference samples from current samples \citep{LopezPazOquab2017, Pan2020}. If the classifier separates the two sets better than chance, the distributions differ. The methods in this group differ in what they read from the classifier. Domain classifiers, also called adversarial validation in industry practice, use the AUC of a decision tree, random forest, or gradient boosting model trained to separate a training set from a test set \citep{Pan2020, Qian2021}. D3 applies this idea to data streams with a logistic regression classifier and a fixed AUC threshold \citep{Gozuacik2019}, and it is one of the three detectors recommended by a recent benchmark \citep{Lukats2024}. Margin density methods such as Margin Density Drift Detection (MD3) instead track the proportion of samples that fall close to the decision boundary of a classifier \citep{Sethi2017}.
 
-Several recent specialised methods address settings outside label-free tabular $P(X)$ monitoring. Some rely on deployed task predictions or partial labels, including uncertainty monitoring in PUDD \citep{PUDD2025}, Gaussian-mixture boundary monitoring for separating real from virtual drift \citep{GaussianSplit2024}, and semi-supervised or student--teacher label-saving frameworks \citep{CDSeer2024, STUDD2022, ADDM2022}. Others target unstructured deep embeddings in DriftLens \citep{DriftLens2024}, generalised additive knockoff tests \citep{SGShift2025}, adversarial evasion \citep{AdvAttackDrift2024}, classifier ensembles \citep{Krawczyk2017}, or new-class autoencoder detection whose code was unavailable at evaluation time \citep{Komorniczak2026}.
+The main strength of the group is that one classifier tests all features jointly and can capture non-linear changes that marginal tests miss \citep{LopezPazOquab2017}. No labels are needed, only the window that each sample came from \citep{Pan2020}. The costs are that a classifier must be trained at every monitoring step, that the results depend on the classifier and its hyperparameters, and that a raw AUC value has no statistical calibration unless a test, such as a permutation test, is added \citep{LopezPazOquab2017}. MD3 instead sets its margin density threshold heuristically, as $\theta$ standard deviations from a reference estimated by cross-validation \citep{Sethi2017}.
 
-\section{Reference Window Strategies}
-\label{sec:lit-reference}
-Windowed detectors follow three reference strategies. A fixed reference retains a baseline period until reset, as in domain monitoring tools \citep{NannyML} and online calibrated detectors \citep{CobbSequential2022, AlibiDetect}. While fixed windows accumulate slow drift relative to baseline, they grow stale if benign regimes settle. A sliding reference holds observations immediately preceding the current window, as in D3 \citep{Gozuacik2019} and KSWIN \citep{Raab2020} (or adaptive sub-windows in ADWIN \citep{BifetGavalda2007}); during gradual or incremental drift, however, the reference moves together with the current window, keeping adjacent separation small. A reservoir reference maintained via Algorithm~R \citep{Vitter1985} retains a uniform random sample of all observations since the last reset. Although available as a batch update option in open-source toolkits \citep{AlibiDetect}, its isolated effect on slow drift relative to an identical sliding reference has not, to our knowledge, been controlled and measured.
+Representation-based methods monitor learned representations rather than raw features \citep{Rabanser2019}, or learn a feature representation for the two-sample test itself \citep{Liu2020}. They apply two-sample tests such as MMD or per-dimension Kolmogorov--Smirnov tests to low-dimensional representations of the data, such as autoencoder latents or the softmax outputs of a trained classifier \citep{Rabanser2019}, or they borrow ideas from domain adaptation and transfer learning, such as matching the distributions of learned multi-layer features with MMD \citep{Long2016}. These methods suit complex, high-dimensional data such as images, where simple kernels on raw inputs have little power to separate distributions \citep{Liu2020}, but they require a representation model and are less relevant for the tabular streams studied in this thesis.
 
-\section{Permutation and Sequential Testing}
-\label{sec:lit-testing}
-Permutation tests calibrate a C2ST statistic without distributional assumptions when observations are exchangeable under $H_0$ \citep{Good2005}. Because retraining a classifier $B$ times per check is costly on a stream, sequential Monte Carlo stopping rules bound disagreement with the full test while halting early once the outcome is clear \citep{BesagClifford1991, Gandy2009}. Separately, per-check $\alpha$ tests still raise accumulated false alarms over long streams unless error is controlled across time, either through simulated ERT calibration \citep{CobbSequential2022} or sequential betting and e-value martingales \citep{PodkopaevRamdas2023, EC2ST2024}, though existing betting C2ST designs test a continuing stream against one fixed null rather than resetting a moving reservoir after alarms.
+Prediction-based methods monitor the outputs of the deployed model without checking whether they are correct \citep{Sethi2017, Rabanser2019}. They track the distribution of predicted classes or scores \citep{Rabanser2019}, or the entropy and confidence of the predictions, under the assumption that rising uncertainty indicates out-of-distribution inputs \citep{Hendrycks2017}. Their weakness is calibration: modern models, deep networks in particular, are often poorly calibrated, and under distribution shift their confidence may not change in step with their errors \citep{Guo2017, Ovadia2019}.
 
-\section{Autocorrelation and Exchangeability}
-\label{sec:lit-autocorr}
-Standard label-shuffling permutation tests assume exchangeability under $H_0$ \citep{Good2005}. In autocorrelated streams, neighbouring observations correlate even during stationarity, so a consecutive current window wanders farther from the reference than randomly shuffled samples do. Shuffling destroys temporal dependence and yields an artificially narrow null distribution, causing excessive false rejections, as \citet{Chwialkowski2014} demonstrated for kernel two-sample tests and addressed with wild bootstrap resampling. Figure~\ref{fig:autocorr-proof} illustrates this breakdown directly on a stationary AR(1) stream ($\rho = 0.9$, $N_{\mathrm{ref}} = 500$, $N_{\mathrm{cur}} = 200$).
+\citet{Lukats2024} reviewed ten fully unsupervised drift detectors and evaluated seven of them on eleven real-world data streams; the other three were too slow or depended too much on chance. They also found that the size of the observed samples was one of the most influential hyperparameters. The detectors they studied can be grouped by the mechanism they use.
 
-\begin{figure}[!htbp]
+The discriminative group is represented by D3 \citep{Gozuacik2019}, which achieved the best mean time ratio in the benchmark but, like the other detectors, reports only that drift occurred \citep{Lukats2024}.
+
+Clustering-based detectors summarise each window with clusters and test whether the clusters change. The Clustered Statistical Test Drift Detection Method (CSDDM) reduces dimensionality with principal component analysis (PCA), clusters the data with K-Means, and applies statistical tests to the clusters \citep{CSDDM2021}, while UCDD assigns pseudo-labels from cluster membership and monitors shifts of the cluster boundary \citep{UCDD2020}. Many CSDDM configurations achieved a higher lift-per-drift than other detectors at a similar number of detections on some streams, a metric which measures how much classifier accuracy improves per detected drift, although its best lift-per-drift values were lower than those of D3 and SPLL \citep{Lukats2024}.
+
+Density-based detectors model the reference distribution and flag new data that fit the model poorly. The Semi-Parametric Log-Likelihood (SPLL) detector fits a semi-parametric density model and monitors the log-likelihood of new observations \citep{SPLL2013}, NN-DVI tracks changes in nearest-neighbour density \citep{NNDVI2018}, the One-Class Drift Detector (OCDD) fits a one-class SVM to the reference data and counts the samples that fall outside its boundary \citep{OCDD2021}, and the Bayesian Nonparametric Detection Method (BNDM) compares windows with a Bayesian non-parametric P\'{o}lya tree test \citep{BNDM2020}. These detectors respond well to sudden changes in density, but they are sensitive to the size of the reference sample: BNDM signalled drift periodically when it observed few samples, and many OCDD configurations showed the same periodic behaviour \citep{Lukats2024}.
+
+A last group reduces the stream to a simpler signal. The Image-Based Drift Detector (IBDD) converts windows of numerical data into images and compares the images \citep{IBDD2021}, and UDetect, the unsupervised change detection framework of \citet{Bashir2017}, applies Shewhart control charts to the average distance of the samples in each window to their centre, computed separately for each predicted activity class. IBDD achieved the best classifier accuracy on five of the eleven streams in the benchmark because it can signal drift again immediately after a reset, but it was among the worst detectors on mean time ratio, and 45\% of the UDetect configurations detected no drift at all \citep{Lukats2024}.
+
+Across these groups, the benchmarked detectors report whether drift occurred but not where it occurred \citep{Lukats2024}. D3 is the only discriminative detector in the benchmark, and it relies on a fixed AUC threshold rather than a calibrated test.
+
+\subsection{Hybrid and Ensemble Methods}
+Hybrid approaches combine several sources of information, such as model predictions, embeddings, operational signals and metadata, into a single context-weighted drift score. Ensemble approaches combine several base detectors, for example through simple combination rules, although simple detector ensembles have not been shown to perform better than single drift detectors \citep{Krawczyk2017}; ensembles of classifiers combined by weighted voting are a common adaptation strategy \citep{Gama2014}. These approaches inherit the label or context requirements of their components, and ensembles that rely on a fixed set of contexts can lack suitable models when new, unknown contexts emerge \citep{Krawczyk2017}.
+
+\section{Limitations of Existing Methods}
+Each group of methods has characteristic limitations. Supervised methods need timely labels and detect drift only after performance has degraded \citep{Lu2018, Sethi2017}. Statistical tests are sensitive to noise, mostly test marginal distributions, and raise more false alarms as the number of tested features grows \citep{Rabanser2019}. Prediction-based and uncertainty-based methods depend on model calibration, which is often poor under distribution shift \citep{Guo2017, Ovadia2019}, and context-aware methods assume that the relevant contexts are known in advance, so new, unknown contexts can leave them without suitable models \citep{Krawczyk2017}.
+
+Discriminative tests avoid several of these problems. They test the joint feature distribution directly, need neither labels nor calibrated model outputs, and make no assumption about which features matter \citep{LopezPazOquab2017, Pan2020}. In streaming drift detection, however, they have mostly been used with fixed thresholds, as in D3 \citep{Gozuacik2019}.
+
+\section{Drift Localisation}
+Drift localisation asks where a drift occurs \citep{HinderLocalization2024}. The question can be posed for regions of the data space, that is, which samples are affected, or for features, that is, which input dimensions are affected. \citet{HinderLocalization2024} formalise localisation as finding the smallest region of the data space whose removal leaves no drift, and they survey the methods that address it. Most of these methods are built on local drift detection. Binning methods such as kdq-trees partition the data space and compare the samples in each cell \citep{Dasu2006}. Neighbourhood methods compare the local density around each sample, as in the local drift degree of \citet{Liu2017LDD}. Model-based methods train a probabilistic classifier to separate time periods and read the affected regions from its predictions \citep{HinderLocalization2024}.
+
+Feature-level localisation has developed alongside this work. \citet{Kulinski2020} framed the question of which features have shifted as a set of conditional distribution tests, one per feature, and proposed parametric and non-parametric versions based on the score function of a density model. \citet{HinderFeature2024} gave formal definitions of feature-wise drift that allow detector-agnostic selection of drifting features. TRIPODD \citep{TRIPODD2024} tests feature interactions with power guarantees, but it needs ground-truth labels and a trained model, and because it considers all feature subsets it must sample feature permutations to keep the cost manageable.
+
+Localisation methods therefore already exist for samples, regions and features. They differ in what they require: a density model \citep{Kulinski2020}, ground-truth labels and a trained model \citep{TRIPODD2024}, or batch access to the data \citep{HinderFeature2024}. A further option, discussed in the next sections, is to explain the classifier that a discriminative test has already trained.
+
+\section{Drift Mitigation and Adaptation Strategies}
+\label{sec:mitigation}
+Detecting drift is only the first step, and production systems must also respond to it. Following \citet{Lu2018}, \citet{Gama2014} and \citet{Krawczyk2017}, mitigation strategies fall into five categories, each with distinct trade-offs:
+
+\begin{enumerate}
+    \item \textbf{Periodic Retraining:} The model is retrained on the latest data at fixed intervals, such as weekly or monthly, or triggered by drift alerts. This approach is operationally simple, but fixed schedules may retrain unnecessarily or react too slowly \citep{Gama2014}.
+
+    \item \textbf{Weighted Retraining:} Old and new data are combined for retraining, but recent examples receive higher weights, so that the influence of old examples decreases gradually. This preserves long-term knowledge while prioritising current patterns \citep{Krawczyk2017}.
+
+    \item \textbf{Ensemble Methods:} A library of models (for example, one per season or data regime) is maintained, and predictions are combined via voting, stacking, or dynamic weighting. When drift is detected, poorly performing members are discarded and new ones trained on the current distribution \citep{Krawczyk2017}.
+
+    \item \textbf{Online / Incremental Learning:} The model is updated continuously as each new data point (or mini-batch) arrives, making it naturally adaptive to gradual and incremental drift. This is common in streaming applications such as fraud detection and recommendation systems \citep{Gama2014, Ditzler2015}.
+
+    \item \textbf{Human-in-the-Loop:} Uncertain or drifted samples are routed to human experts for re-labelling, which feeds into the next training iteration. Active learning frameworks that label only a budgeted fraction of samples have been combined with drift adaptation \citep{Lu2018}, which matters in domains where errors carry high cost such as healthcare and autonomous driving and labelling is expensive.
+\end{enumerate}
+
+\section{Discriminative and Attribution Approaches}
+
+\subsection{Discriminative Distribution Testing}
+Discriminative approaches to distribution comparison reframe the problem as a binary classification task: a classifier is trained to predict whether each instance originates from a reference distribution or a target distribution. High discriminative performance (AUC $\gg 0.5$) indicates the distributions are statistically separable; near-random performance suggests they are indistinguishable \citep{Pan2020, Qian2021}.
+
+\citet{Pan2020} used this approach at Uber for the MaLTA user targeting system, training a classifier to detect mismatch between training and deployment data and, while the two stayed strongly separable, removing the most drifting features before training the targeting model. \citet{Qian2021} applied discriminative testing to manage dataset shift in credit scoring. D3 \citep{Gozuacik2019} turned the idea into a streaming detector that trains logistic regression classifiers on sliding windows and signals drift when the AUC exceeds a fixed threshold of 0.7. D3 achieved the best mean time ratio in the \citet{Lukats2024} benchmark. However, D3 applies no formal significance test, so its fixed threshold has no statistical calibration.
+
+The C2ST, formalised by \citet{LopezPazOquab2017}, provided theoretical foundations for the discriminative approach: under the null hypothesis the held-out accuracy of the classifier follows a binomial distribution centred on 0.5, which gives an approximate p-value and so controls the Type~I error. A permutation test over the window labels is a common alternative that also applies to statistics such as the AUC \citep{Good2005}. A permutation test with $B$ permutations retrains the classifier $B$ times for each test. Sequential Monte Carlo tests stop drawing permutations once the decision is clear, either with uniformly bounded resampling risk \citep{Gandy2009} or with an exact sequential p-value \citep{BesagClifford1991}. The approach is label-independent, model-agnostic, and makes no assumptions about which features are important. \citet{EC2ST2024} extended C2ST with anytime-valid e-values for sequential monitoring, and \citet{MCD2024} proposed Maximum Concept Discrepancy, which uses contrastive learning as an alternative to classifier-based testing for online drift detection. C2ST and E-C2ST were designed for distribution testing rather than for streaming drift detection, and neither provides a procedure for feature-level attribution of a detected shift, although \citet{LopezPazOquab2017} note that the feature importances of the classifier can show which features separate the two samples.
+
+D3 and other C2ST-based streaming detectors usually discard the trained classifier after computing the AUC. Practitioners therefore learn whether drift occurred but receive no guidance on which features caused it, even though the classifier has learned which features separate the two windows.
+
+Discriminative and statistical detectors also differ in how they keep their reference data. D3 compares the current window with the window just before it \citep{Gozuacik2019}. During gradual or incremental drift this sliding reference moves with the current window, so the two windows stay close. Monitoring libraries and online calibrated detectors keep a fixed reference period instead \citep{NannyML, CobbSequential2022}, and a reservoir kept with Algorithm~R \citep{Vitter1985} holds a uniform random sample of all observations since the last reset. To our knowledge, the effect of a reservoir reference on slow drift, compared with an otherwise identical sliding reference, has not been measured.
+
+A permutation test that shuffles the window labels assumes that the samples are exchangeable under the null hypothesis \citep{Good2005}. In an autocorrelated stream, neighbouring observations are similar even when the distribution does not change, so a window of consecutive samples moves further from the reference than a window of shuffled samples. Shuffling removes this dependence and gives a null distribution that is too narrow, so the test rejects too often, as \citet{Chwialkowski2014} showed for kernel two-sample tests and corrected with a wild bootstrap.
+
+\begin{figure}[H]
     \centering
     \includegraphics[width=\textwidth]{figures/fig_autocorr_proof.pdf}
-    \caption[Autocorrelation breakdown of label-shuffling nulls]{Stationary AR(1) window excursions and resulting label-shuffle versus history-null AUC distributions.}
+    \caption[Label shuffling on an autocorrelated stream]{Window means of a stationary AR(1) stream and the null distributions of the AUC from label shuffling and from earlier windows.}
     \label{fig:autocorr-proof}
 \end{figure}
 
-In Figure~\ref{fig:autocorr-proof}(a), consecutive 200-sample means wander persistently without drift, whereas shuffling erases those excursions. Consequently, label-shuffling null AUCs in panel~(b) cluster tightly near $0.50$ well below $\tau = 0.7$, rejecting virtually every stationary check, while null windows drawn from the stream's own history match the observed no-drift spread. Stream C2ST detectors face the same dependence problem between consecutive windows, yet none of the reviewed streaming detectors adjusts its permutation null using earlier stream windows.
+Figure~\ref{fig:autocorr-proof} shows this on a stationary autoregressive stream of order one, AR(1), with $\rho = 0.9$. In panel~(a), the mean of 200 consecutive samples stays away from zero for long periods although the stream has no drift. In panel~(b), the AUCs under label shuffling lie close to 0.5, far below the observed AUCs, so almost every check would be rejected, while the AUCs computed from earlier windows of the same stream cover the observed values. None of the streaming detectors reviewed here builds its null distribution from earlier windows of the stream.
 
-\section{Drift Explanation and Localisation}
-\label{sec:lit-explanation}
-Drift localisation asks which regions of input space or which features changed \citep{HinderLocalization2024, Dasu2006, Liu2017LDD}. Feature-level methods include density score-function tests \citep{Kulinski2020}, detector-agnostic feature drift definitions \citep{HinderFeature2024}, and interaction-aware TRIPODD \citep{TRIPODD2024}, though these require a density estimator, labelled models, or batch access.
+Open-source monitoring libraries also offer the discriminative test, but for batches of data rather than streams. NannyML's domain classifier trains LightGBM to separate a reference period from each chunk of production data and raises an alert when the cross-validated AUC leaves a fixed range \citep{NannyML}. Alibi Detect provides classifier-based drift detectors with a statistical test, among them SpotTheDiffDrift, a constrained classifier whose learned test locations show how the features of the new data differ from the reference \citep{AlibiDetect}. Both libraries compare batches that the user chooses, and NannyML decides by the AUC threshold alone.
 
-For discriminative detectors, TreeSHAP computes exact polynomial-time Shapley values \citep{Shapley1953, Lundberg2017, LundbergInteraction2020}. \citet{Maggio2021} showed on batch data that SHAP values of a domain classifier pinpoint corrupted features better than impurity importance, while monitoring deployed-model SHAP values or explanation shifts requires task models or labels \citep{LundbergInteraction2020, Mougan2025, TalySato2021, AWSSageMaker2025} and performance-gap attributions such as HDPD, DBShap and XPE similarly assume labelled targets \citep{Zhang2023Attribution, HDPD2024, DBShap2024, XPE2024}. While domain-classifier SHAP provides exploratory rather than causal explanations \citep{CausalDrift2025}, a recent systematic review of 82 studies found that 94\% evaluate drift explanations only qualitatively \citep{XAIDriftSurvey2025}, leaving quantitative accuracy at live streaming alarms unmeasured against ground truth.
+\subsection{Feature Attribution for Drift Detection}
+Feature attribution methods explain the output of a model in terms of its input features. SHAP assigns each feature its Shapley value \citep{Shapley1953} in a cooperative game whose players are the features \citep{Lundberg2017}, and TreeSHAP computes these values exactly and in polynomial time for tree ensembles \citep{LundbergInteraction2020}. Attribution has been connected to drift in two main ways.
 
-\section{Benchmarks and Evaluation Practice}
-\label{sec:lit-evaluation}
-Real stream benchmarks without known drift points \citep{Lukats2024} score detectors indirectly via retrained-model accuracy, lift-per-drift \citep{Anderson2018} and mean time ratio, which cannot distinguish true detections from false alarms. \citet{CerqueiraKDD2026} instead recommend injecting controlled drifts into real datasets so timing-aware detection metrics can be measured against known drift points alongside hyperparameter discipline, complemented by sensor streams with documented interventions such as INSECTS \citep{Souza2020}.
+The first way explains a domain classifier. \citet{Maggio2021} trained a classifier to separate old data from new data and ranked the features by the mean absolute SHAP value of the classifier's output. In that study, the SHAP ranking identified the corrupted features more reliably than the classifier's impurity-based feature importance. This is the same classifier that a discriminative drift detector already trains, so the ranking adds feature-level localisation at little extra cost. Its limitations come from SHAP itself: the attributions describe the classifier rather than the data-generating process. Model-based drift explanations of this kind have also been exploratory rather than causal, which limits how directly they can guide interventions \citep{CausalDrift2025}.
 
-\section{Comparison of Method Families}
-\label{sec:lit-comparison}
-Table~\ref{tab:family-comparison} compares the reviewed detector families across five criteria: joint multivariate testing, label or model requirements, statistical calibration, reference strategy, and feature attribution.
+The second way monitors the attributions of the deployed model. \citet{LundbergInteraction2020} monitored the SHAP values of a deployed model's loss over time, which requires labels, to find problems in its data pipeline and feature drift. \citet{Mougan2025} defined explanation shift as a change in the distribution of a model's explanations between training data and new data, and showed that it can reveal shifts that change model behaviour, including changes in feature interactions that per-feature distribution tests miss. Commercial monitoring services follow the same idea: Google Vertex AI and Amazon SageMaker Clarify compare the feature attributions of production predictions with a baseline computed during training \citep{TalySato2021, AWSSageMaker2025}.
 
-\begin{table}[!htbp]
-\centering
-\caption[Comparison of drift detection method families]{Comparison of drift detection method families across key properties.}
-\label{tab:family-comparison}
-\small
-\setlength{\tabcolsep}{3pt}
-\begin{tabular}{>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{2.7cm}>{\raggedright\arraybackslash}p{1.9cm}>{\raggedright\arraybackslash}p{1.2cm}>{\raggedright\arraybackslash}p{1.8cm}>{\raggedright\arraybackslash}p{1.6cm}>{\raggedright\arraybackslash}p{1.5cm}}
-\toprule
-\raggedright Family & \raggedright Examples & \raggedright Multivariate & \raggedright Needs\newline labels & \raggedright Statistical test & \raggedright Reference & \raggedright Explains features \tabularnewline
-\midrule
-\raggedright Error-rate monitors & \raggedright DDM, EDDM, HDDM, Page--Hinkley & \raggedright n/a & \raggedright Yes & \raggedright Yes (bounds) & \raggedright Since reset & \raggedright No \tabularnewline
-\addlinespace
-\raggedright Univariate tests & \raggedright KS, KSWIN, PSI & \raggedright No & \raggedright No & \raggedright Per test (PSI: no) & \raggedright Sliding or fixed & \raggedright Per feature \tabularnewline
-\addlinespace
-\raggedright Kernel and density tests & \raggedright MMD, LSDD & \raggedright Yes & \raggedright No & \raggedright Per test & \raggedright Fixed batch & \raggedright No \tabularnewline
-\addlinespace
-\raggedright Online calibrated & \raggedright MMD-Online, LSDD-Online, CVM-Online & \raggedright Yes & \raggedright No & \raggedright Stream (ERT) & \raggedright Fixed & \raggedright No \tabularnewline
-\addlinespace
-\raggedright Batch C2ST & \raggedright C2ST, E-C2ST & \raggedright Yes & \raggedright No & \raggedright Per test (E-C2ST: anytime) & \raggedright Fixed or user set & \raggedright Optional \tabularnewline
-\addlinespace
-\raggedright Domain monitors & \raggedright NannyML, adversarial validation & \raggedright Yes & \raggedright No & \raggedright No (AUC range) & \raggedright Fixed period & \raggedright Optional \tabularnewline
-\addlinespace
-\raggedright Streaming C2ST & \raggedright D3 & \raggedright Yes & \raggedright No & \raggedright No ($\mathrm{AUC} \geq 0.7$) & \raggedright Sliding & \raggedright No \tabularnewline
-\addlinespace
-\raggedright Margin and output monitors & \raggedright MD3, PUDD & \raggedright Yes & \raggedright Model & \raggedright Heuristic or test & \raggedright Varies & \raggedright No \tabularnewline
-\addlinespace
-\raggedright Clustering and density & \raggedright CSDDM, SPLL, OCDD, BNDM & \raggedright Yes & \raggedright No & \raggedright Varies & \raggedright Varies & \raggedright No \tabularnewline
-\addlinespace
-\raggedright Betting tests & \raggedright \citet{PodkopaevRamdas2023} & \raggedright Yes & \raggedright No & \raggedright Stream (anytime) & \raggedright All past data & \raggedright No \tabularnewline
-\addlinespace
-\raggedright Attribution monitors & \raggedright Explanation shift, Clarify & \raggedright Yes & \raggedright Model & \raggedright Varies & \raggedright Training baseline & \raggedright Yes \tabularnewline
-\addlinespace
-\raggedright Feature localisation & \raggedright \citet{Kulinski2020}, TRIPODD & \raggedright Yes & \raggedright Varies & \raggedright Yes & \raggedright Batch & \raggedright Yes \tabularnewline
-\bottomrule
-\end{tabular}
-\end{table}
+A related line of work attributes changes in model performance, rather than changes in the data distribution, to features or to parts of the data-generating process. \citet{Zhang2023Attribution} treated the distributions that make up the data-generating process as players in a cooperative game and attributed a model's performance change to them with Shapley values. HDPD decomposes a performance gap into covariate and conditional components with per-feature attributions \citep{HDPD2024}, DBShap separates virtual and real drift with Shapley values defined over distributions \citep{DBShap2024}, and XPE combines optimal transport with Shapley values to explain how feature shifts affect performance \citep{XPE2024}. HDPD and DBShap require labels on the new data, and XPE requires a trained model and labelled source data. A recent systematic review of 82 studies found that work on explaining drift lacks benchmark datasets and standardised quantitative metrics, and that 94\% of the studies assess their explanations only qualitatively or visually \citep{XAIDriftSurvey2025}.
 
-In Table~\ref{tab:family-comparison}, ``Model'' denotes requiring a deployed task classifier trained on labelled data, and ``per test'' versus ``stream'' distinguishes single-check error control from stream-wide guarantees. Online calibrated and betting methods control stream-wide false alarms without reporting drifting features, whereas attribution and localisation methods typically require a task model, labels, or batch post-processing. Streaming C2ST is multivariate, label free and directly supports TreeSHAP attribution on the discriminator it already trains, yet D3 lacks statistical calibration and relies on a sliding reference.
+SHAP-based ranking of the features that separate two windows has therefore been used before \citep{Maggio2021}. This thesis does not claim it as a contribution. EADD uses it as one component of the framework, and this thesis measures how well the ranking identifies the drifting features.
+
+\subsection{Recent Advances in Drift Detection}
+Other recent work has addressed label efficiency, explanation quality and robustness. Semi-supervised and student--teacher methods reduce or remove the need for labels \citep{CDSeer2024, STUDD2022}, per-label embedding monitoring extends drift detection to unstructured data \citep{DriftLens2024}, and autoregressive error monitoring adds confidence intervals to supervised detection \citep{ADDM2022}. For explanations, SGShift characterises concept shift with generalised additive models and controls the false discovery rate with knockoffs \citep{SGShift2025}, and \citet{CausalDrift2025} argue that drift explanations need causal rather than correlational attribution to guide remediation. \citet{AdvAttackDrift2024} showed that adversarially constructed data streams can evade common drift detectors, including discriminative ones.
 
 \section{Gap in the Literature}
-\label{sec:lit-gap}
-Four gaps emerge from this review. First, although reservoir sampling exists as a reference update mechanism \citep{Vitter1985, AlibiDetect}, its isolated effect on slow feature drift relative to an identical sliding reference has not been measured in controlled experiments. Second, existing streaming C2ST designs rely on uncalibrated thresholds \citep{Gozuacik2019} or exchangeable label-shuffling nulls that break down under autocorrelation \citep{Chwialkowski2014}. Third, sequential Monte Carlo stopping rules reduce permutation cost \citep{BesagClifford1991, Gandy2009}, yet their equivalence to full stream permutation testing with history nulls remains unverified. Fourth, quantitative precision of TreeSHAP attribution on a streaming domain classifier at alarm time has rarely been benchmarked against known ground truth \citep{XAIDriftSurvey2025}.
+The review shows that the components of a discriminative drift detector that is both calibrated and interpretable already exist, but they have not been combined in a streaming setting. A classifier two-sample test can be calibrated \citep{LopezPazOquab2017}, for example with a permutation test \citep{Good2005}, but a fixed-budget permutation test retrains the classifier many times at every alarm, and D3, which a recent benchmark recommends, uses an uncalibrated fixed threshold instead \citep{Gozuacik2019, Lukats2024}. A permutation test that shuffles the window labels is also invalid on autocorrelated streams, and no streaming detector reviewed here draws its null distribution from earlier windows of the same stream. Sequential stopping rules that bound the probability of reaching a different decision than the exact Monte Carlo test \citep{Gandy2009} have not, to our knowledge, been applied to discriminative drift detection.
 
-To isolate the effect of each design element cleanly, Chapter~\ref{chap:methodology} introduces EADD on the same window sizes, check interval and LightGBM discriminator as a matched sliding-reference comparator (D3-LightGBM), adding a reservoir reference, a history-null permutation test with ASPT and post-alarm TreeSHAP attribution, and evaluates it alongside original D3, online calibrated baselines (MMD-Online, LSDD-Online and CVM-Online \citep{CobbSequential2022, RossAdams2012}) and six unsupervised benchmark detectors \citep{Lukats2024}.
+A second gap concerns how discriminative detectors are compared and explained. A new discriminative detector usually differs from D3 in its classifier, its window sizes and the way it maintains its reference data, so a comparison that changes all of these at once cannot show which of them causes the differences in detection delay, missed drifts and false alarms. Feature-level localisation methods \citep{Kulinski2020, HinderFeature2024, TRIPODD2024} and SHAP explanations of domain classifiers \citep{Maggio2021} answer the question of which features drifted, but they are usually run separately from detection, and how well such rankings identify the drifting features is rarely measured \citep{XAIDriftSurvey2025}.
+
+This thesis addresses these gaps with EADD, an integrated framework that combines a LightGBM classifier two-sample test, a reservoir reference window, a permutation test whose null distribution comes from earlier windows of the same stream and an adaptive sequential permutation test, and that reports a TreeSHAP feature ranking for every confirmed drift. The evaluation compares EADD with D3-LightGBM, a version of D3 with the same classifier and window sizes, so that the differences come from the reference window and the decision rule.
