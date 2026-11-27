@@ -119,14 +119,23 @@ def fig_autocorr_proof():
                 for i, t0 in enumerate(range(4500, 4801, 50))]
 
     bins = np.linspace(0.40, 1.00, 19)
-    ax1.hist(shuf_aucs, bins=bins, density=True, color="white", edgecolor=GREY, hatch="////", lw=1, label="Shuffling Null")
-    dens, _, _ = ax1.hist(hist_aucs, bins=bins, density=True, color=LIGHT_GREEN, edgecolor=GREEN, lw=1, label="History Null")
-    ax1.axvline(0.70, color=GREY, ls="--", lw=1, label=r"$\tau$ = 0.7")
-    # observed AUCs drawn just above the history-null bars, pointing at them, so no marker sits on a bar
-    ax1.plot(obs_aucs, np.full(len(obs_aucs), dens.max() + 1.0), ls="none", marker="|", ms=9, mew=1.2, color=INK, zorder=4,
-             label="Observed AUC")
+    shuffled_density, _, _ = ax1.hist(
+        shuf_aucs, bins=bins, density=True, color="white", edgecolor=GREY,
+        hatch="////", lw=1, label="Shuffling Null",
+    )
+    history_density, _, _ = ax1.hist(
+        hist_aucs, bins=bins, density=True, color=LIGHT_GREEN, edgecolor=GREEN,
+        lw=1, label="History Null",
+    )
+    ax1.axvline(0.70, color=INK, ls="-.", lw=1, label="AUC Screen")
+    # Use a separate lane for each check while keeping its exact AUC on the x-axis.
+    ax1.plot(
+        obs_aucs, np.linspace(0.72, 0.96, len(obs_aucs)),
+        transform=ax1.get_xaxis_transform(), ls="none", marker="|", ms=4,
+        mew=1.2, color=INK, zorder=4, label="Observed AUC",
+    )
     ax1.set_xlim(0.40, 1.00)
-    ax1.set_ylim(0, None)
+    ax1.set_ylim(0, max(shuffled_density.max(), history_density.max()) / 0.66)
     ax1.set_xlabel("AUC")
     ax1.set_ylabel("Density")
     panel(ax1, "b", "Null Distributions of the AUC")
