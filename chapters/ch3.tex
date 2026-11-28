@@ -24,7 +24,7 @@ The study builds on the C2ST applied to data streams, as in D3 \citep{Gozuacik20
     \label{fig:roadmap}
 \end{figure}
 
-A reservoir reference keeps observations from before a drift, so that a gradual or incremental drift accumulates against the reference. A history null builds the null distribution of the AUC from earlier windows of the same stream, so that the test remains valid when consecutive samples are correlated. ASPT stops the permutation test as soon as the decision is clear, which reduces its cost, and TreeSHAP attribution ranks the features that drive each alarm.
+A reservoir reference keeps observations from before a drift, so that a gradual or incremental drift accumulates against the reference. A history null builds the null distribution of the AUC from earlier windows of the same stream, so that the null includes the correlation between consecutive samples. The test is not exact, so its false rejection rate is measured directly. ASPT stops the permutation test as soon as the decision is clear, which reduces its cost, and TreeSHAP attribution ranks the features that drive each alarm.
 
 Each link in the framework leads to one hypothesis that can be tested. The reservoir reference is expected to raise recall and shorten the delay on gradual and incremental drift, which $H_1$ tests against a sliding reference with the same classifier. The history null is expected to lower false alarms on streams whose samples depend on each other, which $H_2$ tests on autocorrelated streams without drift. ASPT is expected to keep the decisions of the full permutation test at a lower cost, which $H_3$ tests as equivalence, and the TreeSHAP ranking is expected to place the shifted features first, which $H_4$ tests against chance.
 
@@ -453,7 +453,7 @@ The general group contains the stable synthetic stream, the shuffled rows of fiv
 The INSECTS streams \citep{Souza2020} record optical sensor data of flying insects while the temperature of the chamber is changed in a controlled way. The four streams have 5, 1, 2 and 2 documented drift points. Only INSECTS Abrupt has stationary periods between its changes; in the other three the temperature keeps changing between the documented points \citep{Lukats2024}, so some alarms counted as false on these streams may correspond to real changes.
 
 \subsection{Unannotated Streams}
-The nine unannotated streams are a blind test: their drift points are unknown, so nothing about them could be tuned. Following \citet{Lukats2024}, they are evaluated through a classifier that is reset at every alarm, as described with the evaluation measures below.
+The nine unannotated streams have no known drift points, so recall and delay cannot be measured on them. Following \citet{Lukats2024}, they are evaluated through a classifier that is reset at every alarm, as described with the evaluation measures below.
 
 \section{Experiment Setup}
 \label{sec:design}
@@ -470,7 +470,7 @@ The evaluation ran in four stages, one after the other, and each stage used its 
     \label{fig:eval-stages}
 \end{figure}
 
-The exploratory benchmark (Stage 1 in Figure~\ref{fig:eval-stages}) ran 20 drift streams, 4 INSECTS streams, 9 streams without drift and 9 unannotated streams with the five seeds 42, 142, 242, 342 and 442 (three of them for the unannotated streams). It added the components of EADD one at a time, varied the threshold $\tau$ from 0.3 to 0.7, and compared EADD with the six benchmark detectors; Chapter~\ref{chap:results} reports these results. It also showed that EADD's advantage lay in gradual and incremental drift, which led to the final form of $H_1$ and to the addition of $H_4$. The replication (Stage 2) repeated the comparison of EADD, D3-LightGBM and D3 on new seeds. The main evaluation (Stage 3) tested all four hypotheses on the fresh seeds 3000 to 3009, and the online comparison (Stage 4) added the three online detectors on the first three of those seeds.
+The exploratory benchmark (Stage 1 in Figure~\ref{fig:eval-stages}) ran 20 drift streams (including the 4 INSECTS streams), 9 streams without drift and 9 unannotated streams with the five seeds 42, 142, 242, 342 and 442 (three of them for the unannotated streams). It added the components of EADD one at a time and compared EADD with the six benchmark detectors. Chapter~\ref{chap:results} reports these results. It also showed that EADD's advantage lay in gradual and incremental drift, which led to the final form of $H_1$ and to the addition of $H_4$. The replication (Stage 2) repeated the comparison of EADD, D3-LightGBM and D3 on new seeds. The main evaluation (Stage 3) tested all four hypotheses on the fresh seeds 3000 to 3009, and the online comparison (Stage 4) added the three online detectors on the first three of those seeds.
 
 The single checks of the test validity study, described at the end of this chapter, used seeds 3000 to 3999. Three further checks on the seeds of the main evaluation compared TreeSHAP with univariate feature rankings, separated the effect of the reservoir from that of the history null on autocorrelated streams, and measured the runtime of the history null, without changing the tests of $H_1$ to $H_4$.
 
