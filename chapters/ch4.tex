@@ -48,10 +48,10 @@ On the 14 streams with gradual or incremental drift, EADD found every drift poin
     \centering
     \includegraphics[width=\linewidth]{figures/fig_slow_drift_proof.pdf}
     \caption[AUC of EADD and D3-LightGBM over four streams]{AUC at every check of EADD and D3-LightGBM on synthetic gradual, incremental and abrupt drift and on an autocorrelated stream without drift.}
-    \label{fig:gradual and incremental-proof}
+    \label{fig:auc-traces}
 \end{figure}
 
-Each point in Figure~\ref{fig:gradual and incremental-proof} is one check, and a large marker is an alarm. During gradual drift, panel~(a), the AUC of D3-LightGBM stays close to 0.5, because its sliding reference moves along with the drift, and it never reaches the threshold $\tau = 0.7$. The AUC of EADD rises during each transition, because its reservoir still holds samples from before the drift, and EADD raises an alarm at each of the three drift points. On incremental drift, panel~(b), the same pattern is weaker, and on abrupt drift, panel~(c), both detectors raise an alarm soon after each drift point. On the autocorrelated stream without drift, panel~(d), the AUC of both detectors stays above the threshold almost all the time, because consecutive windows of such a stream differ by chance. D3-LightGBM raises an alarm at nearly every possible check, while the history null of EADD lets far fewer of these checks become alarms, as Section~\ref{sec:exp2} shows.
+Each point in Figure~\ref{fig:auc-traces} is one check, and a large marker is an alarm. During gradual drift, panel~(a), the AUC of D3-LightGBM stays close to 0.5, because its sliding reference moves along with the drift, and it never reaches the threshold $\tau = 0.7$. The AUC of EADD rises during each transition, because its reservoir still holds samples from before the drift, and EADD raises an alarm at each of the three drift points. On incremental drift, panel~(b), the same pattern is weaker, and on abrupt drift, panel~(c), both detectors raise an alarm soon after each drift point. On the autocorrelated stream without drift, panel~(d), the AUC of both detectors stays above the threshold almost all the time, because consecutive windows of such a stream differ by chance. D3-LightGBM raises an alarm at nearly every possible check, while the history null of EADD lets far fewer of these checks become alarms, as Section~\ref{sec:exp2} shows.
 
 \begin{table}[H]
 \centering
