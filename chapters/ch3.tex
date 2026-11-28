@@ -51,22 +51,22 @@ Four hypotheses translate the two questions into tests that the data can support
 
 The reservoir reference keeps samples from before a drift, so a gradual or incremental drift builds up against it, while a sliding reference moves along with the drift and stays close to the current window. D3-LightGBM differs from EADD only in its reference and its decision rule, so it isolates their effect. On abrupt drift both references see the change at once, and EADD is expected to be at most one check interval slower.
 \begin{description}
-    \item[$H_1$:] \hypHone
+    \item[{\boldmath$H_1$:}] \hypHone
 \end{description}
 
 The history null is built from earlier windows of the same stream, so it carries the same dependence between samples as the observed window. A fixed threshold, as in D3, does not adjust for this dependence, and on an autocorrelated stream the windows can drift apart by chance often enough to cross it.
 \begin{description}
-    \item[$H_2$:] \hypHtwo
+    \item[{\boldmath$H_2$:}] \hypHtwo
 \end{description}
 
 ASPT stops drawing null windows as soon as the decision is clear. The saving in cost is only useful if the detections stay the same, so $H_3$ is a claim of equivalence with the full test within margins fixed before the main evaluation.
 \begin{description}
-    \item[$H_3$:] \hypHthree
+    \item[{\boldmath$H_3$:}] \hypHthree
 \end{description}
 
 A classifier that separates two windows relies most on the features in which the windows differ. $H_4$ tests whether the TreeSHAP ranking of that classifier finds the features that were shifted. It is worded for any classifier-based detector, because the ranking does not depend on the reference or the test of EADD.
 \begin{description}
-    \item[$H_4$:] \hypHfour
+    \item[{\boldmath$H_4$:}] \hypHfour
 \end{description}
 
 All four hypotheses are directional or, for $H_3$, claims of equivalence, and each names its comparator in advance. A hypothesis is supported only if its test in the main evaluation reaches the decision rule fixed before that stage ran; a result in the expected direction that misses the rule counts as not supported. The exploratory benchmark and the replication stage inform the hypotheses but do not decide them. $H_2$ and $H_3$ were restated once after their first registered forms failed in earlier stages, as Section~\ref{sec:disc-validity} reports.
@@ -78,7 +78,7 @@ Let $x_1, x_2, \ldots$ with $x_t \in \mathbb{R}^d$ be a stream of feature vector
 
 The way the stream moves to $P_{\mathrm{new}}$ defines the drift pattern \citep{Gama2014}. In abrupt drift, every sample from $p$ on comes from $P_{\mathrm{new}}$. In gradual drift, each sample during a transition of length $L$ comes from $P_{\mathrm{new}}$ with a probability that rises from 0 to 1, so samples of the old and the new distribution are mixed. In incremental drift, the distribution itself moves in small steps over the transition, for example a mean that shifts linearly from its old to its new value. In recurring drift, an earlier distribution returns. In the synthetic and injected streams of this thesis, $L = 1{,}000$ samples. During such a transition, two windows a few hundred samples apart differ only by a small part of the total change, which is why gradual and incremental drift are harder to detect than abrupt drift and are reported together in Chapter~\ref{chap:results}.
 
-At a check at time $t$, a detector compares a reference window $W_{\mathrm{ref}}$ of $N_{\mathrm{ref}} = 500$ samples, which represents the distribution since the last alarm, with a current window $W_{\mathrm{cur}}$ of the $N_{\mathrm{cur}} = 200$ newest samples. It tests
+At a check at time $t$, a detector compares a reference window $W_{\mathrm{ref}}$ of $N_{\mathrm{ref}} = 500$ samples, which represents the distribution since the last alarm, with a current window $W_{\mathrm{cur}}$ of the $N_{\mathrm{cur}} = 200$ newest samples. The reference is therefore the stream's own history since the last alarm, not the training data of a deployed model. EADD asks whether the stream has moved away from what it looked like since the last alarm, whether or not a model is trained on these samples. It tests
 \begin{equation}
 H_0: P_{\mathrm{ref}}(X) = P_{\mathrm{cur}}(X) \quad \text{versus} \quad H_1: P_{\mathrm{ref}}(X) \neq P_{\mathrm{cur}}(X)
 \label{eq:drift-test}
@@ -534,7 +534,7 @@ Each stream was run with ten seeds. Treating these runs as independent samples w
     \label{fig:stats-flow}
 \end{figure}
 
-For each hypothesis, the difference between EADD and its comparator is computed on every stream, a one-sided test checks the predicted direction of these differences, and Holm's method adjusts the $p$-values of the primary tests (Figure~\ref{fig:stats-flow}). The paired comparisons use one-sided Wilcoxon signed-rank tests \citep{Wilcoxon1945} over the non-zero differences, because differences of stream means over 6 to 21 streams cannot be assumed to be normally distributed. Holm's step-down procedure \citep{Holm1979} controls the family-wise Type~I error at $\alpha = 0.05$ over the four primary comparisons of EADD with D3-LightGBM, the three parts of $H_1$ and $H_2$, and is less conservative than a Bonferroni correction. Comparisons with the original D3 are reported as secondary tests.
+For each hypothesis, the difference between EADD and its comparator is computed on every stream, a one-sided test checks the predicted direction of these differences, and Holm's method adjusts the $p$-values of the primary tests (Figure~\ref{fig:stats-flow}). Each extra test adds a chance of a significant result by luck alone, and Holm's method raises the $p$-values to keep that chance at 5\% over all the tests together. The paired comparisons use one-sided Wilcoxon signed-rank tests \citep{Wilcoxon1945} over the non-zero differences, because differences of stream means over 6 to 21 streams cannot be assumed to be normally distributed. Holm's step-down procedure \citep{Holm1979} controls the family-wise Type~I error at $\alpha = 0.05$ over the four primary comparisons of EADD with D3-LightGBM, the three parts of $H_1$ and $H_2$, and is less conservative than a Bonferroni correction. Comparisons with the original D3 are reported as secondary tests.
 
 
 Each hypothesis has its own test and decision rule (Table~\ref{tab:test-plan}). In the MTD of $H_1$ on gradual and incremental drift, a missed drift counts as 1,500 samples. $H_3$ is a claim of equivalence, so it is tested with two one-sided tests (TOST) \citep{Schuirmann1987}. The margins are 0.05 for recall, 50 samples for MTD, 0.5 for false alarms per stream and 1.0 for false alarms per $10^4$ samples, and $H_3$ is supported only if all four tests reject at 0.05, so no further correction is needed. A one-sided Wilcoxon test compares the number of draws per test on the 22 of 29 streams on which at least one test ran. For the comparison with the online detectors, the Friedman test \citep{Friedman1937} and the Nemenyi critical difference \citep{Demsar2006} compare the mean ranks of all detectors, and Holm's method adjusts the 12 pairwise comparisons of EADD with the online detectors.
