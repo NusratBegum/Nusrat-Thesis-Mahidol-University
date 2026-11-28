@@ -127,7 +127,7 @@ def fig_h2_source():
             ("EADD, label-shuffle null", "Reservoir, Shuffling Null", "grey1"), ("D3-LightGBM", "D3-LightGBM", "D3-LightGBM")]
     series = [(lab, st, list(df[c]) + [df[c].mean()]) for c, lab, st in cols]
     fig, ax = plt.subplots(figsize=(W, 2.8))
-    x = grouped(ax, groups, series, lambda v: f"{v:.1f}", rot=90)
+    x = grouped(ax, groups, series, lambda v: f"{v:.2f}", rot=90)
     ax.axvline(x[-2] + 0.5, color="#BFBFBF", lw=0.6)
     ax.set_ylim(0, 25.5)
     ax.set_ylabel("False Alarms per\n10,000 Samples")
@@ -184,7 +184,7 @@ def fig_aspt():
             ax.xaxis.set_major_formatter(SAMPLES); ax.yaxis.set_major_formatter(SAMPLES)
     pp = ps[ps.group.isin(["slow", "abrupt", "no drift"])].groupby("variant").perms_per_test.mean()
     b = axc.barh([1, 0], [pp["EADD"], pp["EADD, full test"]], 0.55, color=[GREEN, "white"], edgecolor=GREEN, lw=1)
-    axc.bar_label(b, fmt="%.0f", padding=3)
+    axc.bar_label(b, fmt="%.1f", padding=3)
     axc.set_yticks([1, 0], ["ASPT", "Full Test"])
     axc.tick_params(axis="y", length=0)
     axc.set_xlim(0, 190)

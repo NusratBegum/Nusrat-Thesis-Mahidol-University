@@ -29,7 +29,7 @@ EADD, all components & 0.98 & \best{1.2}{0.50} & 0.98 & 0.80 & 0.91 & 251 & 3.39
 \end{tabular}
 \end{table}
 
-The reservoir is the component that changes detection. Adding it raised gradual recall from 0.00 to 0.50 and incremental recall from 0.88 to 1.00, and it cut the overall MTD from 299 to 230 samples (Table~\ref{tab:components}). Adding the history null and ASPT then lowered false alarms from 4.44 to 3.39 per stream, at the cost of a small rise in MTD to 251 samples. ASPT on its own changed no detection: with a sliding reference, EADD with and without ASPT gave the same recall, MTD and false alarms. Replacing logistic regression with LightGBM raised incremental recall from 0.72 to 0.88 and cut MTD from 415 to 302 samples, but neither D3 variant found the gradual drift.
+The reservoir is the component that changes detection. Adding it raised gradual recall from 0.00 to 0.50 and incremental recall from 0.88 to 1.00, and it cut the overall MTD from 299 to 230 samples (Table~\ref{tab:components}). Adding the history null and ASPT then lowered false alarms from 4.44 to 3.39 per stream, at the cost of a small rise in MTD to 251 samples. ASPT on its own hardly changed the detections: with a sliding reference, adding ASPT left recall and false alarms unchanged on all 20 streams and changed the MTD of only one stream, so the means stayed the same. Replacing logistic regression with LightGBM raised incremental recall from 0.72 to 0.88 and cut MTD from 415 to 302 samples, but neither D3 variant found the gradual drift.
 
 \begin{figure}[H]
     \centering
@@ -233,6 +233,15 @@ The three upper bounds above 0.075 are set in bold in Table~\ref{tab:validity}. 
 \label{sec:exp3}
 ASPT gave the same detections as the full permutation test with about one third of the null draws. $H_3$ was tested with two one-sided tests (TOST) on four measures, with margins of 0.05 for recall, 50 samples for MTD, 0.5 false alarms per drift stream and 1.0 false alarm per $10^4$ samples on the streams without drift.
 
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{figures/fig_aspt_equivalence.pdf}
+    \caption[ASPT against the full test on every drift stream]{MTD and false alarms of ASPT against the full test on every drift stream, and the mean number of null draws per test.}
+    \label{fig:aspt}
+\end{figure}
+
+Each point in panels~(a) and~(b) of Figure~\ref{fig:aspt} is one drift stream, and all points lie on or very close to the line of equal values, so ASPT hardly changed any stream: 16 of the 21 streams had identical MTD and false alarms, and the largest differences were 17 samples of MTD and 0.3 false alarms per stream. Panel~(c) shows the saving in null draws.
+
 \begin{table}[H]
 \centering
 \caption[ASPT against the full permutation test]{Equivalence tests and null draws of ASPT against the full permutation test.}
@@ -254,15 +263,6 @@ Null draws per test & 22 & & \textbf{51.9} & 162.6 & $<$0.001 \\
 \end{table}
 
 All four measures were equivalent within their margins ($p \leq 0.008$), and ASPT cut the mean number of null draws per test from 162.6 to 51.9, a reduction of 68\% ($p < 0.001$), on the 22 streams where at least one test ran (Table~\ref{tab:h3}). Every test on abrupt drift stopped early at 59 draws. $H_3$ is supported.
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\linewidth]{figures/fig_aspt_equivalence.pdf}
-    \caption[ASPT against the full test on every drift stream]{MTD and false alarms of ASPT against the full test on every drift stream, and the mean number of null draws per test.}
-    \label{fig:aspt}
-\end{figure}
-
-Each point in panels~(a) and~(b) of Figure~\ref{fig:aspt} is one drift stream, and all points lie on or very close to the line of equal values, so ASPT hardly changed any stream: 16 of the 21 streams had identical MTD and false alarms, and the largest differences were 17 samples of MTD and 0.3 false alarms per stream. Panel~(c) shows the saving in null draws.
 
 The saving also shows in wall-clock time. On the four INSECTS streams, run one at a time on the same machine, ASPT with label shuffling cut the runtime by 54\%, from 453 to 210 seconds per run (20 run pairs, $p < 0.001$), with the same alarms in all 20 pairs. With the history null, it cut the runtime by 43\%, from 569 to 322 seconds per run (8 run pairs, one-sided Wilcoxon $p = 0.004$), with 83 instead of 168 draws per test, and 137 of its 194 tests (70.6\%) stopped early. For comparison, the 5-fold LightGBM checks alone, without any permutation test, took 116 seconds per run.
 
@@ -406,10 +406,10 @@ On the nine unannotated streams, the drift points are unknown, so each detector 
 \caption[Accuracy on the unannotated streams]{Prequential accuracy (\%) of a Hoeffding tree reset at every alarm, and alarms per seed summed over the nine unannotated streams.}
 \label{tab:e4-acc}
 \small
-\setlength{\tabcolsep}{2.2pt}
+\setlength{\tabcolsep}{1.9pt}
 \begin{tabular}{l*{10}{d{2.1}}@{\hspace{6pt}}d{4.0}}
 \toprule
-Detector & \hd{Elec.} & \hd{Incr.} & \hd{Lux.} & \hd{NOAA} & \hd{Outdoor} & \hd{Ozone} & \hd{Poker} & \hd{Power} & \hd{Rialto} & \hd{Mean} & \hd{Alarms} \\
+Detector & \hd{Elec.} & \hd{Insects} & \hd{Lux.} & \hd{NOAA} & \hd{Outdoor} & \hd{Ozone} & \hd{Poker} & \hd{Power} & \hd{Rialto} & \hd{Mean} & \hd{Alarms} \\
 \midrule
 EADD & 80.2 & 52.0 & 97.2 & 69.8 & 59.8 & 93.7 & 67.0 & 14.3 & 51.3 & 65.0 & 216 \\
 D3-LightGBM & 82.3 & 50.3 & 90.0 & 70.4 & 71.0 & 93.6 & 70.7 & 16.4 & 55.4 & 66.7 & 524 \\

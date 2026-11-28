@@ -15,7 +15,7 @@ EADD turns an incoming stream into a sequence of tests, one every 50 samples. Ea
 
 \section{Conceptual Framework}
 \label{sec:framework}
-The study builds on the C2ST applied to data streams, as in D3 \citep{Gozuacik2019}. Chapter~\ref{chap:literature} identified four limitations of D3: its sliding reference follows a slow drift, its fixed AUC threshold ignores dependence between samples, a full permutation test is costly, and an alarm does not say which features changed. The conceptual framework links each limitation to one component of EADD and to the effect that this component is expected to have.
+The study builds on the C2ST applied to data streams, as in D3 \citep{Gozuacik2019}. Chapter~\ref{chap:literature} identified four limitations of D3: its sliding reference follows a gradual or incremental drift, its fixed AUC threshold ignores dependence between samples, a full permutation test is costly, and an alarm does not say which features changed. The conceptual framework links each limitation to one component of EADD and to the effect that this component is expected to have.
 
 \begin{figure}[H]
     \centering
@@ -24,16 +24,16 @@ The study builds on the C2ST applied to data streams, as in D3 \citep{Gozuacik20
     \label{fig:roadmap}
 \end{figure}
 
-A reservoir reference keeps observations from before a drift, so that slow drift accumulates against the reference. A history null builds the null distribution of the AUC from earlier windows of the same stream, so that the test remains valid when consecutive samples are correlated. ASPT stops the permutation test as soon as the decision is clear, which reduces its cost, and TreeSHAP attribution ranks the features that drive each alarm.
+A reservoir reference keeps observations from before a drift, so that a gradual or incremental drift accumulates against the reference. A history null builds the null distribution of the AUC from earlier windows of the same stream, so that the test remains valid when consecutive samples are correlated. ASPT stops the permutation test as soon as the decision is clear, which reduces its cost, and TreeSHAP attribution ranks the features that drive each alarm.
 
-Each link in the framework leads to one hypothesis that can be tested. The reservoir reference is expected to raise recall and shorten the delay on slow drift, which $H_1$ tests against a sliding reference with the same classifier. The history null is expected to lower false alarms on streams whose samples depend on each other, which $H_2$ tests on autocorrelated streams without drift. ASPT is expected to keep the decisions of the full permutation test at a lower cost, which $H_3$ tests as equivalence, and the TreeSHAP ranking is expected to place the shifted features first, which $H_4$ tests against chance. The two components that change detection, the reservoir and the history null, can also be switched on one at a time, so their effects can be separated in the exploratory benchmark.
+Each link in the framework leads to one hypothesis that can be tested. The reservoir reference is expected to raise recall and shorten the delay on gradual and incremental drift, which $H_1$ tests against a sliding reference with the same classifier. The history null is expected to lower false alarms on streams whose samples depend on each other, which $H_2$ tests on autocorrelated streams without drift. ASPT is expected to keep the decisions of the full permutation test at a lower cost, which $H_3$ tests as equivalence, and the TreeSHAP ranking is expected to place the shifted features first, which $H_4$ tests against chance.
 
 \sectionpage
 \section{Research Questions and Hypotheses}
 \label{sec:ch3-hypotheses}
-A C2ST detector on a stream has to meet two demands at once. It should stay sensitive to slow drift, which builds up over many checks, and it should not raise alarms on streams that do not drift but whose samples depend on each other. D3 meets neither demand fully, because its sliding reference moves along with a slow drift and its fixed threshold treats every window as if its samples were independent. The first research question asks whether these two weaknesses can be removed without slowing the detection of abrupt drift.
+A C2ST detector on a stream has to meet two demands at once. It should stay sensitive to gradual and incremental drift, which build up over many checks, and it should not raise alarms on streams that do not drift but whose samples depend on each other. D3 meets neither demand fully, because its sliding reference moves along with such a drift and its fixed threshold treats every window as if its samples were independent. The first research question asks whether these two weaknesses can be removed without slowing the detection of abrupt drift.
 \begin{description}
-    \item[RQ1:] How can an unsupervised C2ST detector on a data stream remain sensitive to slow feature drift without delaying the detection of abrupt drift or raising excessive false alarms on autocorrelated streams without drift?
+    \item[RQ1:] How can an unsupervised C2ST detector on a data stream remain sensitive to gradual and incremental feature drift without delaying the detection of abrupt drift or raising excessive false alarms on autocorrelated streams without drift?
 \end{description}
 
 A statistical test at every candidate alarm makes a detector more reliable but also more expensive, because each null draw trains new classifiers. An alarm is also more useful to an analyst when it says which features changed. The second research question concerns these two practical sides of an alarm, its cost and its information.
@@ -44,12 +44,12 @@ A statistical test at every candidate alarm makes a detector more reliable but a
 Four hypotheses translate the two questions into tests that the data can support or not. $H_1$ and $H_2$ answer RQ1, and $H_3$ and $H_4$ answer RQ2. Each hypothesis names the comparison, the streams and the measure, and Section~\ref{sec:stats} gives the test and the decision rule for each.
 
 % The hypothesis statements are defined once here and reused verbatim where required.
-\newcommand{\hypHone}{On streams with slow feature drift (gradual or incremental), EADD detects more drift points (higher recall) and detects them sooner (lower mean time to detection) than a sliding reference C2ST with the same classifier (D3-LightGBM), while on abrupt drift its mean time to detection is at most 50 samples higher than that of D3-LightGBM (non-inferiority).}
+\newcommand{\hypHone}{On streams with gradual or incremental feature drift, EADD detects more drift points (higher recall) and detects them sooner (lower mean time to detection) than a sliding reference C2ST with the same classifier (D3-LightGBM), while on abrupt drift its mean time to detection is at most 50 samples higher than that of D3-LightGBM (non-inferiority).}
 \newcommand{\hypHtwo}{On autocorrelated streams without drift, where every alarm is false, EADD raises fewer false alarms than D3.}
 \newcommand{\hypHthree}{With ASPT, recall, mean time to detection and false alarms remain within the prespecified equivalence margins relative to the full permutation test, and fewer permutations are needed.}
 \newcommand{\hypHfour}{At the first detection of each drift point, the TreeSHAP feature attribution of a discriminative drift detector ranks the truly drifting features above chance.}
 
-The reservoir reference keeps samples from before a drift, so a slow drift builds up against it, while a sliding reference moves along with the drift and stays close to the current window. D3-LightGBM differs from EADD only in its reference and its decision rule, so it isolates their effect. On abrupt drift both references see the change at once, and EADD is expected to be at most one check interval slower.
+The reservoir reference keeps samples from before a drift, so a gradual or incremental drift builds up against it, while a sliding reference moves along with the drift and stays close to the current window. D3-LightGBM differs from EADD only in its reference and its decision rule, so it isolates their effect. On abrupt drift both references see the change at once, and EADD is expected to be at most one check interval slower.
 \begin{description}
     \item[$H_1$:] \hypHone
 \end{description}
@@ -69,14 +69,14 @@ A classifier that separates two windows relies most on the features in which the
     \item[$H_4$:] \hypHfour
 \end{description}
 
-All four hypotheses are directional or, for $H_3$, claims of equivalence, and each names its comparator in advance. A hypothesis is supported only if its test in the main evaluation reaches the decision rule fixed before that stage ran; a result in the expected direction that misses the rule counts as not supported. The exploratory benchmark and the replication stage inform the hypotheses but do not decide them.
+All four hypotheses are directional or, for $H_3$, claims of equivalence, and each names its comparator in advance. A hypothesis is supported only if its test in the main evaluation reaches the decision rule fixed before that stage ran; a result in the expected direction that misses the rule counts as not supported. The exploratory benchmark and the replication stage inform the hypotheses but do not decide them. $H_2$ and $H_3$ were restated once after their first registered forms failed in earlier stages, as Section~\ref{sec:disc-validity} reports.
 
 \sectionpage
 \section{Problem Formulation}
 \label{sec:problem}
 Let $x_1, x_2, \ldots$ with $x_t \in \mathbb{R}^d$ be a stream of feature vectors that arrive one at a time. Labels, if the stream has them, are never given to the detector. Feature drift is a change in the marginal feature distribution $P(X)$ \citep{Gama2014, Webb2016}. A drift point $p$ is the first time step at which the samples come from a new distribution: $x_t \sim P_{\mathrm{old}}$ for $t < p$, and the stream moves to $P_{\mathrm{new}}$ from $p$ on.
 
-The way the stream moves to $P_{\mathrm{new}}$ defines the drift pattern \citep{Gama2014}. In abrupt drift, every sample from $p$ on comes from $P_{\mathrm{new}}$. In gradual drift, each sample during a transition of length $L$ comes from $P_{\mathrm{new}}$ with a probability that rises from 0 to 1, so samples of the old and the new distribution are mixed. In incremental drift, the distribution itself moves in small steps over the transition, for example a mean that shifts linearly from its old to its new value. In recurring drift, an earlier distribution returns. In the synthetic and injected streams of this thesis, $L = 1{,}000$ samples, and gradual and incremental drift are referred to jointly as slow drift.
+The way the stream moves to $P_{\mathrm{new}}$ defines the drift pattern \citep{Gama2014}. In abrupt drift, every sample from $p$ on comes from $P_{\mathrm{new}}$. In gradual drift, each sample during a transition of length $L$ comes from $P_{\mathrm{new}}$ with a probability that rises from 0 to 1, so samples of the old and the new distribution are mixed. In incremental drift, the distribution itself moves in small steps over the transition, for example a mean that shifts linearly from its old to its new value. In recurring drift, an earlier distribution returns. In the synthetic and injected streams of this thesis, $L = 1{,}000$ samples. During such a transition, two windows a few hundred samples apart differ only by a small part of the total change, which is why gradual and incremental drift are harder to detect than abrupt drift and are reported together in Chapter~\ref{chap:results}.
 
 At a check at time $t$, a detector compares a reference window $W_{\mathrm{ref}}$ of $N_{\mathrm{ref}} = 500$ samples, which represents the distribution since the last alarm, with a current window $W_{\mathrm{cur}}$ of the $N_{\mathrm{cur}} = 200$ newest samples. It tests
 \begin{equation}
@@ -109,7 +109,7 @@ The current window $W_{\mathrm{cur}}$ holds the 200 newest samples. When a new s
 
 \subsection{Reservoir Reference}
 \label{sec:reservoir}
-A sliding reference moves forward directly behind $W_{\mathrm{cur}}$ and therefore absorbs slow drift. EADD instead maintains $W_{\mathrm{ref}}$ with Algorithm~R of \citet{Vitter1985}: the $k$th sample since the last reset enters the reservoir with probability $N_{\mathrm{ref}}/k$ and replaces a uniformly chosen entry, so that every observation since the last alarm is represented with equal probability.
+A sliding reference moves forward directly behind $W_{\mathrm{cur}}$ and therefore absorbs a gradual or incremental drift. EADD instead maintains $W_{\mathrm{ref}}$ with Algorithm~R of \citet{Vitter1985}: the $k$th sample offered to the reservoir since the last reset enters it with probability $N_{\mathrm{ref}}/k$ and replaces a uniformly chosen entry, so that every observation since the last alarm is represented with equal probability.
 
 \begin{figure}[H]
     \centering
@@ -470,7 +470,7 @@ The evaluation ran in four stages, one after the other, and each stage used its 
     \label{fig:eval-stages}
 \end{figure}
 
-The exploratory benchmark (Stage 1 in Figure~\ref{fig:eval-stages}) ran 20 drift streams, 4 INSECTS streams, 9 streams without drift and 9 unannotated streams with the five seeds 42, 142, 242, 342 and 442 (three of them for the unannotated streams). It added the components of EADD one at a time, varied the threshold $\tau$ from 0.3 to 0.7, and compared EADD with the six benchmark detectors; Chapter~\ref{chap:results} reports these results. It also showed that EADD's advantage lay in slow drift, which led to the final form of $H_1$ and to the addition of $H_4$. The replication (Stage 2) repeated the comparison of EADD, D3-LightGBM and D3 on new seeds. The main evaluation (Stage 3) tested all four hypotheses on the fresh seeds 3000 to 3009, and the online comparison (Stage 4) added the three online detectors on the first three of those seeds.
+The exploratory benchmark (Stage 1 in Figure~\ref{fig:eval-stages}) ran 20 drift streams, 4 INSECTS streams, 9 streams without drift and 9 unannotated streams with the five seeds 42, 142, 242, 342 and 442 (three of them for the unannotated streams). It added the components of EADD one at a time, varied the threshold $\tau$ from 0.3 to 0.7, and compared EADD with the six benchmark detectors; Chapter~\ref{chap:results} reports these results. It also showed that EADD's advantage lay in gradual and incremental drift, which led to the final form of $H_1$ and to the addition of $H_4$. The replication (Stage 2) repeated the comparison of EADD, D3-LightGBM and D3 on new seeds. The main evaluation (Stage 3) tested all four hypotheses on the fresh seeds 3000 to 3009, and the online comparison (Stage 4) added the three online detectors on the first three of those seeds.
 
 The single checks of the test validity study, described at the end of this chapter, used seeds 3000 to 3999. Three further checks on the seeds of the main evaluation compared TreeSHAP with univariate feature rankings, separated the effect of the reservoir from that of the history null on autocorrelated streams, and measured the runtime of the history null, without changing the tests of $H_1$ to $H_4$.
 

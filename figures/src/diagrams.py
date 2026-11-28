@@ -244,7 +244,7 @@ def history_null():
 # ---------------------------------------------------------------- Figure 1.1
 def roadmap():
     # one row per limitation: D3 limitation -> EADD component -> expected effect (no hypothesis labels, rulebook C5)
-    rows = [("Reference Follows Slow Drift", "Reservoir Reference", "Higher Recall on Slow Drift"),
+    rows = [("Reference Moves with the Drift", "Reservoir Reference", "Higher Recall, Shorter Delay"),
             ("Threshold Ignores Autocorrelation", "History Null", "Fewer False Alarms"),
             ("Full Permutation Test Is Costly", "ASPT", "Fewer Permutations"),
             ("No Drifting Feature Reported", "TreeSHAP Ranking", "Drifting Features Ranked")]
