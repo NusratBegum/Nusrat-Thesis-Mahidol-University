@@ -115,7 +115,7 @@ The changes in Table~\ref{tab:drift-taxonomy} can occur together. The thesis foc
 
 \sectionpage
 \section{Classification of Drift Detection Methods}
-Based on surveys of the concept drift literature \citep{Lu2018, Gama2014, Tsymbal2004, Hinder2024}, drift detection methods can be classified along several dimensions. According to \citet{Lu2018}, detection algorithms can be grouped by the test statistic they apply (error rate-based, data distribution-based and multiple hypothesis tests). A further distinction, used in this thesis, is based on label availability: whether the method requires access to ground-truth labels (supervised) or operates without them (unsupervised).
+Based on surveys of the concept drift literature \citep{Lu2018, Gama2014, Tsymbal2004, Hinder2024}, drift detection methods can be classified along several dimensions. According to \citet{Lu2018}, detection algorithms can be grouped by the test statistic they apply into methods based on the error rate, methods based on the data distribution and methods based on multiple hypothesis tests. A further distinction, used in this thesis, is based on label availability: whether the method requires task labels (supervised) or operates without them (unsupervised).
 
 \subsection{Supervised Drift Detection Methods}
 Supervised detectors require task labels and can monitor a deployed model's prediction errors \citep{Gama2014, Gama2004}. DDM compares the error rate and its standard deviation with thresholds derived from the binomial distribution \citep{Gama2004}. EDDM tracks the distance between consecutive errors to improve sensitivity to gradual drift \citep{BaenaGarcia2006}. The Page--Hinkley test can monitor errors or other signals by accumulating deviations from a reference level \citep{Page1954, Hinkley1971}. The Hoeffding Drift Detection Method (HDDM) has average and weighted-average variants that target abrupt and gradual changes \citep{FriasBlanco2015}.
@@ -188,12 +188,12 @@ These approaches address different questions, including which samples are affect
 \sectionpage
 \section{Drift Mitigation and Adaptation Strategies}
 \label{sec:mitigation}
-Detecting drift is only the first step, and production systems must also respond to it. Following \citet{Lu2018}, \citet{Gama2014} and \citet{Krawczyk2017}, mitigation strategies fall into five categories, each with distinct trade-offs:
+Detecting drift is only the first step, and production systems must also respond to it. Drawing on \citet{Lu2018}, \citet{Gama2014} and \citet{Krawczyk2017}, this thesis groups mitigation strategies into five categories, each with distinct trade-offs:
 
 \begin{enumerate}
     \item \textbf{Periodic Retraining:} The model is retrained on recent observations at fixed intervals. The schedule is easy to operate and can react late or trigger unnecessary retraining \citep{Gama2014}.
 
-    \item \textbf{Weighted Retraining:} Old and new data are combined for retraining, but recent examples receive higher weights, so that the influence of old examples decreases gradually. This preserves long-term knowledge while prioritising current patterns \citep{Krawczyk2017}.
+    \item \textbf{Weighted Retraining:} Old and new data are combined for retraining, but recent examples receive higher weights, so that the influence of old examples decreases gradually. This preserves long-term knowledge while prioritising current patterns \citep{Gama2014}.
 
     \item \textbf{Ensemble Methods:} A library of models (for example, one per season or data regime) is maintained, and predictions are combined via voting, stacking, or dynamic weighting. When drift is detected, poorly performing members are discarded and new ones trained on the current distribution \citep{Krawczyk2017}.
 
@@ -229,7 +229,7 @@ Shuffling labels to calibrate a two-sample test assumes exchangeability under th
 \begin{figure}[H]
     \centering
     \includegraphics[width=\textwidth]{figures/fig_autocorr_proof.pdf}
-    \caption[Label shuffling on an autocorrelated stream]{Window means of a stationary AR(1) stream and the null distributions of the AUC from label shuffling and from earlier windows.}
+    \caption[Label shuffling on an autocorrelated stream]{Window means of a stationary autoregressive stream and the null distributions of the AUC from label shuffling and from earlier windows.}
     \label{fig:autocorr-proof}
 \end{figure}
 
@@ -242,7 +242,7 @@ Feature attribution methods explain the output of a model in terms of its input 
 
 One approach explains the domain classifier. \citet{Maggio2021} ranked features by mean absolute SHAP values and reported that the ranking recovered artificially corrupted features more reliably than impurity-based importance in the examples studied. The same analysis can be applied to a classifier fitted for detection. The ranking describes the model's use of the features. Establishing the source of a shift requires additional evidence \citep{CausalDrift2025}.
 
-A second approach monitors attributions of the deployed model. \citet{LundbergInteraction2020} used attributions of model loss, which requires task labels, to investigate changes affecting model performance. \citet{Mougan2025} investigate differences in distributions of model explanations between training and new data. Commercial tools have also used this approach. Google documents training-serving attribution skew and changes in attribution over production time \citep{GoogleAttributionMonitor}. SageMaker Clarify compares production attribution ranks with a training baseline \citep{AWSSageMaker2025}. AWS documents continued access for existing Clarify customers \citep{AWSClarifyAvailability}.
+A second approach monitors attributions of the deployed model. \citet{LundbergInteraction2020} used attributions of model loss, which requires task labels, to investigate changes affecting model performance. \citet{Mougan2025} investigate differences in distributions of model explanations between training and new data. Commercial tools have also used this approach. Google documents training-serving attribution skew and changes in attribution over production time \citep{GoogleAttributionMonitor}. SageMaker Clarify compares production attribution ranks with a training baseline \citep{AWSSageMaker2025}. AWS has since closed Clarify to new customers \citep{AWSClarifyAvailability}.
 
 Related work attributes changes in performance to features or to parts of the process that produces the data. \citet{Zhang2023Attribution} attribute changes in model performance to distributions using Shapley values. HDPD and DBShap distinguish contributions from covariate and conditional changes and require target labels \citep{HDPD2024, DBShap2024}. XPE explains how feature shifts affect performance using a trained model and labelled source data \citep{XPE2024}. In a systematic review of 82 studies, \citet{XAIDriftSurvey2025} report that 94\% used qualitative or visual assessments of interpretability. This thesis evaluates its rankings on shifts with known affected features.
 

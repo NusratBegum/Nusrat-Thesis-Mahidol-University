@@ -578,7 +578,7 @@
 \def\@abstractbox{
 	\thispagestyle{myheadings}
 	\markright{
-	\footnotesize\@facgradstud\hfil \@abstractdocumentname / \thepage
+	\footnotesize\@facgradstud\hfil \@abstractdocumentname\ / \thepage
 	}
 }
 
