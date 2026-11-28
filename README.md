@@ -7,17 +7,27 @@
 **Co-Advisors:** Asst. Prof. Akara Supratak, Ph.D.; Asst. Prof. Siripen Pongpaichet, Ph.D.
 
 **Defense:** 8 December 2026, 10:00-12:00  
-**Status (19 Nov 2026):** full draft rewritten around the final registered test and submitted to the advisor; advisor review on 23 Nov 2026.
+**Status (28 Nov 2026):** final draft under review by the advisor before the defense.
+
+**Links:** [`eadd` Python package](https://github.com/NusratBegum/eadd) · [live demo](https://eadd-demo.vercel.app) · [experiment code and results](https://github.com/NusratBegum/unsupervised-concept-drift-detection) · [JCSSE 2026 paper (IEEE)](https://ieeexplore.ieee.org/document/11596765)
 
 ---
 
-## Abstract
+## Summary
 
-This thesis studies adversarial validation, the classifier two-sample test (C2ST), for unsupervised feature drift detection in data streams and proposes **Enhanced Adversarial Drift Detection (EADD)**: a LightGBM C2ST with a reservoir-sampled reference window, a permutation test whose null distribution comes from earlier windows of the same stream, an adaptive sequential permutation test (ASPT) that stops early when the evidence is clear, and a TreeSHAP ranking of the features behind each alarm.
+EADD detects feature drift, a change in the distribution of a model's inputs, in a stream of unlabelled tabular rows, and ranks the features that changed. It is a classifier two-sample test (C2ST) with four parts: a LightGBM window classifier, a reservoir reference, a history null with sequential stopping (ASPT), and a TreeSHAP feature ranking.
 
-EADD is compared with D3 and with D3 using the same LightGBM classifier (D3-LightGBM) in an identical setup (windows 500/200, AUC threshold 0.7, 5-fold cross-validation, a check every 50 samples), on 35 synthetic, injected-drift real and no-drift streams, with every test registered before its runs and run on fresh seeds. In the final test, EADD finds every slow (gradual or incremental) drift point where D3-LightGBM finds about half (recall 1.00 vs 0.53) and is not slower on abrupt drift (H1); it raises about 3.5 times fewer false alarms on autocorrelated streams without drift (H2); ASPT gives the same recall, delay and false alarms as the full permutation test with a third of the permutations (H3); and TreeSHAP attribution names the drifting feature in 98% of detections (H4). Newer online detectors (MMD-Online, LSDD-Online) detect faster but raise about five times more false alarms.
+![EADD pipeline](figures/src/eadd_flow.svg)
 
-Code, raw runs and the registered plans: [unsupervised-concept-drift-detection](https://github.com/NusratBegum/unsupervised-concept-drift-detection).
+In the final registered test (34 streams, seeds 3000-3009), against D3 and D3-LightGBM in an identical setup:
+
+| Hypothesis | EADD | D3-LightGBM | D3 |
+|---|---|---|---|
+| H1 recall on gradual or incremental drift | 1.00 | 0.53 | 0.48 |
+| H1 mean time to detection, gradual or incremental (samples) | 443 | 879 | 1,008 |
+| H2 false alarms per 10,000 samples, autocorrelated streams without drift | 5.59 | 19.50 | 18.53 |
+| H3 null draws per test, ASPT against the full test | 51.9 | 162.6 (full) | |
+| H4 TreeSHAP precision@k, against 0.31 by chance | 0.75 | | |
 
 ---
 
@@ -44,7 +54,8 @@ Code, raw runs and the registered plans: [unsupervised-concept-drift-detection](
 | `preamble.tex` | Candidate info, committee, keywords, biography |
 | `references.bib` | Bibliography (BibTeX, `unsrtnat` style) |
 | `muthesis2026.cls` | Mahidol University thesis class (2026 version) |
-| `figures/` | Vector figures: `fig_*.pdf` (Chapter 4, made by `make_final_figures.py` in the code repository from `experiments/results_final/`), `tikz_*.tex` (method diagrams, Chapter 3) |
+| `figures/` | Vector figures: `fig_*.pdf` (results, made by `figures/src/make_ch4_figures.py` and `make_final_figures.py` in the code repository from `experiments/results_final/`) and `diag_*.pdf` (method diagrams, made by `figures/src/diagrams.py` from the SVGs in `figures/src/`) |
+| `tests/test_scientific_results.py` | Checks that the table numbers match the result files of the code repository |
 | `main.pdf` | Compiled thesis (rebuilt before each commit) |
 | `Makefile` | `make` builds `main.pdf`; `make check` fails on errors, overfull boxes or undefined references; `make clean` removes build files |
 | `CITATION.cff` | Citation metadata |
