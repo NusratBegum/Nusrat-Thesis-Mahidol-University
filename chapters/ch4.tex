@@ -180,7 +180,7 @@ The observed rates lay between 3.8\% and 6.9\%, close to the nominal 5\% (Table~
 
 \begin{table}[H]
 \centering
-\caption[False rejection rates of the history null test]{False rejection rates and upper bounds of the history null test on streams without drift.}
+\caption[False rejection rates of the history null test]{False rejection rates and upper bounds of the history null test on streams without drift, with bounds above 0.075 underlined.}
 \label{tab:validity}
 \small
 \setlength{\tabcolsep}{3pt}
@@ -192,21 +192,21 @@ Gaussian, independent & Steady state & 0.051 & 0.064 & 0.036 \\
  & After an alarm & 0.057 & 0.071 & 0.057 \\
 \addlinespace
 Shuffled Electricity & Steady state & 0.055 & 0.068 & 0.035 \\
- & After an alarm & 0.069 & \textbf{0.084} & 0.069 \\
+ & After an alarm & 0.069 & \underline{0.084} & 0.069 \\
 \addlinespace
 Shuffled PokerHand & Steady state & 0.055 & 0.068 & 0.029 \\
  & After an alarm & 0.048 & 0.061 & 0.048 \\
 \addlinespace
-AR(1), $\rho = 0.3$ & Steady state & 0.065 & \textbf{0.079} & 0.035 \\
+AR(1), $\rho = 0.3$ & Steady state & 0.065 & \underline{0.079} & 0.035 \\
  & After an alarm & 0.038 & 0.050 & 0.038 \\
 \addlinespace
-AR(1), $\rho = 0.5$ & Steady state & 0.066 & \textbf{0.080} & 0.042 \\
+AR(1), $\rho = 0.5$ & Steady state & 0.066 & \underline{0.080} & 0.042 \\
  & After an alarm & 0.056 & 0.069 & 0.056 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-The three upper bounds above 0.075 are set in bold in Table~\ref{tab:validity}. After an alarm, the rates at $p \leq 0.033$ equal those at $p \leq 0.05$, because with 31 null windows the smallest possible $p$-value is $1/32 \approx 0.031$. In an earlier check at the stronger correlation $\rho = 0.9$, the rate was 7.0\% in steady state and 9.4\% after an alarm. The test is therefore close to its nominal level but not exact, which is discussed among the limitations in Chapter~\ref{chap:discussion}.
+The three upper bounds above 0.075 are underlined in Table~\ref{tab:validity}. After an alarm, the rates at $p \leq 0.033$ equal those at $p \leq 0.05$, because with 31 null windows the smallest possible $p$-value is $1/32 \approx 0.031$. In an earlier check at the stronger correlation $\rho = 0.9$, the rate was 7.0\% in steady state and 9.4\% after an alarm. The test is therefore close to its nominal level but not exact, which is discussed among the limitations in Chapter~\ref{chap:discussion}.
 
 \section{Cost of the Sequential Test ($H_3$)}
 \label{sec:exp3}

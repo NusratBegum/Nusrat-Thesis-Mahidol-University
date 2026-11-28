@@ -1,7 +1,7 @@
 \chapter{Introduction} \label{chap:intro}
 
 \section{Background and Significance}
-Monitoring deployed models and their input data is part of machine learning operations (MLOps) \citep{Kreuzberger2023}. Over time, the distribution of the input features, the label distribution or the relationship between inputs and outputs can change \citep{Lu2018, Gama2014, Webb2016}. Such changes can degrade model performance without raising software errors \citep{Sculley2015, Bayram2022}. Practitioners report monitoring as one of the hardest parts of running a deployed model \citep{Paleyes2022, Shankar2024}. This thesis focuses on detecting changes in the input distribution when task labels are delayed or unavailable.
+Monitoring deployed models and their input data is part of machine learning operations (MLOps) \citep{Kreuzberger2023}. Over time, the distribution of the input features, the label distribution or the relationship between inputs and outputs can change \citep{Lu2018, Gama2014, Webb2016}. Such changes can degrade model performance without raising software errors \citep{Sculley2015, Bayram2022}. Practitioners report monitoring a deployed model as an open problem \citep{Paleyes2022, Shankar2024}. This thesis focuses on detecting changes in the input distribution when task labels are delayed or unavailable.
 
 The practical consequences are well documented. \citet{Vela2022} observed temporal degradation in standard models across four sectors, including healthcare, even on data selected to contain no abrupt changes. \citet{NestorEtAl2019} found that prediction quality declined on later patient cohorts within the same hospital system. In practice, a drift alert can prompt an investigation into changes in the input pipeline, the population or data quality.
 
@@ -30,7 +30,7 @@ This study relies on three assumptions:
 \begin{enumerate}
     \item After startup or a reset, the reference needs enough observations from the current regime to represent it before the next shift. Two shifts close together can therefore be missed.
     \item Under no drift, earlier windows with comparable temporal dependence provide an empirical reference for the observed AUC. The validity checks in Chapter~\ref{chap:methodology} measure how often the test rejects when no drift is present.
-    \item Injected drift locations are known. Documented INSECTS transitions serve as scoring landmarks, including on streams that also evolve between landmarks \citep{Souza2020, Lukats2024}. On those streams, an alarm between two landmarks is counted as false even if the data did change.
+    \item Injected drift locations are known. Documented INSECTS transitions serve as scoring landmarks \citep{Souza2020}. On the gradual and incremental INSECTS streams the data change throughout, so \citet{Lukats2024} did not score detection times there, and this thesis reads those scores with that caveat. On those streams, an alarm between two landmarks is counted as false even if the data did change.
 \end{enumerate}
 
 \section{Definitions of Terms}
