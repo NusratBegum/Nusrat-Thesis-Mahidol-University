@@ -105,51 +105,41 @@ class Drawing:
 
 # ---------------------------------------------------------------- Figure 3.1
 def overview():
-    # EADD only: the stream enters the two windows, then one check runs from left to right (rulebook D23:
-    # no evaluation steps and no hypothesis labels in this figure; the details of one check are in Figure 3.3)
+    # EADD only: the stream enters the two windows, then three steps run in order, each in a box of the same
+    # size with its number on top (student, 29 Nov); the details of one check are in Figure 3.3
     d = Drawing(140)
-    # input stream: feature vectors x_t, no labels
-    d.text(0, 68, "Stream", 9, weight="bold")
-    for k in range(11):
-        d.line([(2 + k * 3.6, 76), (2 + k * 3.6, 84)], NEUT, 0.8, head=False)
-    d.text(0, 97, "Features " + sub("x", "t", 8), 8, fill=NEUT)
-    d.line([(42, 80), (56, 80), (56, 57), (69.5, 57)], NEUT)
-    d.line([(56, 80), (56, 107), (69.5, 107)], NEUT)
-    # windows
-    d.ref(70, 40, 100, 34)
-    d.text(77, 54, "Reference " + Wr(9, BLUE), 9, weight="bold", fill=BLUE)
-    d.text(77, 66, "Reservoir, 500 Samples", 8)
-    d.cur(70, 90, 100, 34)
-    d.text(77, 104, "Current " + Wc(9, "white"), 9, weight="bold", fill="white")
-    d.text(77, 116, "200 Newest Samples", 8, fill="white")
-    d.line([(170, 57), (176, 57), (176, 74), (182.5, 74)], BLUE)
-    d.line([(170, 107), (176, 107), (176, 90), (182.5, 90)], GREEN)
-    # step 1: classifier two-sample test with the LightGBM classifier
-    d.text(212, 56, "Step 1", 8, "middle", fill=NEUT)
-    d.rect(183, 61, 58, 42)
-    d.text(212, 75, "C2ST", 9, "middle", "bold")
-    d.text(212, 87, "LightGBM", 8, "middle")
-    d.text(212, 97, "Classifier", 8, "middle")
-    d.line([(241, 82), (279.5, 82)], NEUT)
-    d.text(260, 77, "AUC ≥ 0.7", 8, "middle")
-    # step 2: permutation test whose null comes from the stream history
-    d.text(308, 56, "Step 2", 8, "middle", fill=NEUT)
-    d.rect(280, 61, 56, 42)
-    d.text(308, 75, "ASPT", 9, "middle", "bold")
-    d.text(308, 87, "Test with", 8, "middle")
-    d.text(308, 97, "History Null", 8, "middle")
-    d.line([(336, 82), (363.5, 82)], NEUT)
-    d.text(350, 77, '<tspan font-style="italic">p</tspan> ≤ <tspan font-style="italic">α</tspan>', 8, "middle")
-    # step 3: alarm, attribution and reset
-    d.text(382, 63, "Step 3", 8, "middle", fill=NEUT)
-    d.alarm(364, 68, 46, 28)
-    d.text(387, 86, "Alarm", 9, "middle", "bold", AMBER)
-    d.line([(387, 96), (387, 105.5)], AMBER)
-    d.rect(346, 106, 64, 30)
-    d.text(378, 119, "TreeSHAP", 9, "middle", "bold")
-    d.text(378, 130, "Feature Ranks", 8, "middle")
-    d.line([(404, 68), (404, 28), (120, 28), (120, 39.5)], AMBER, dash="3,2")
-    d.text(260, 24, "New Reference", 8, "middle", fill=AMBER)
+    d.text(0, 82, "Stream", 9, weight="bold")
+    for k in range(10):
+        d.line([(2 + k * 3.4, 90), (2 + k * 3.4, 98)], NEUT, 0.8, head=False)
+    d.text(0, 111, "Features " + sub("x", "t", 8), 8, fill=NEUT)
+    d.line([(38, 94), (46, 94), (46, 63), (53.5, 63)], NEUT)
+    d.line([(46, 94), (46, 109), (53.5, 109)], NEUT)
+    d.ref(54, 46, 88, 34)
+    d.text(60, 60, "Reference " + Wr(9, BLUE), 9, weight="bold", fill=BLUE)
+    d.text(60, 72, "Reservoir, 500", 8)
+    d.cur(54, 92, 88, 34)
+    d.text(60, 106, "Current " + Wc(9, "white"), 9, weight="bold", fill="white")
+    d.text(60, 118, "200 Newest", 8, fill="white")
+    d.line([(142, 63), (148, 63), (148, 86), (155.5, 86)], BLUE)
+    d.line([(142, 109), (148, 109), (148, 86)], GREEN, head=False)
+    bw, by, bh = 66, 50, 72
+    steps = [(156, "Step 1", ["C2ST", "LightGBM", "AUC"], "white", NEUT, TEXT),
+             (252, "Step 2", ["ASPT", "History Null", "Test"], "white", NEUT, TEXT),
+             (348, "Step 3", ["Alarm", "TreeSHAP Ranks", "Reset"], ATINT, AMBER, AMBER)]
+    for x, title, rows, fill, stroke, tcol in steps:
+        d.rect(x, by, bw, bh, fill, stroke, sw=1.2)
+        d.rect(x, by, bw, 16, "#F2F2F2" if stroke == NEUT else "#F6D9C6", None, r=2)
+        d.text(x + bw / 2, by + 11.5, title, 8.5, "middle", "bold", tcol if stroke == AMBER else TEXT)
+        d.text(x + bw / 2, by + 32, rows[0], 9, "middle", "bold", tcol)
+        d.text(x + bw / 2, by + 45, rows[1], 8, "middle")
+        d.text(x + bw / 2, by + 57, rows[2], 8, "middle")
+    d.line([(222, 94), (251.5, 94)], NEUT)
+    d.text(237, 78, "AUC", 8, "middle"); d.text(237, 88, "≥ 0.7", 8, "middle")
+    d.line([(318, 94), (347.5, 94)], NEUT)
+    d.text(333, 78, "Test", 8, "middle"); d.text(333, 88, "Rejects", 8, "middle")
+    # after an alarm the current window starts the new reference
+    d.line([(381, 50), (381, 30), (98, 30), (98, 45.5)], AMBER, dash="3,2")
+    d.text(240, 26, "New Reference", 8, "middle", fill=AMBER)
     d.save("overview")
 
 
@@ -162,8 +152,9 @@ def header(d, x, title, bw):
 # ---------------------------------------------------------------- Figure 3.2
 def diamond(d, cx, cy, hw, hh, label):
     pts = f"{cx},{cy - hh} {cx + hw},{cy} {cx},{cy + hh} {cx - hw},{cy}"
-    d.e.append(f'<polygon points="{pts}" fill="white" stroke="{TEXT}" stroke-width="{B}"/>')
-    d.text(cx, cy + 3, label, 8.5, "middle")
+    # decisions stand out from the steps: grey fill, darker outline, bold question (student, 29 Nov)
+    d.e.append(f'<polygon points="{pts}" fill="#EFEFEF" stroke="{TEXT}" stroke-width="1.3"/>')
+    d.text(cx, cy + 3, label, 8.5, "middle", "bold")
 
 
 # ---------------------------------------------------------------- Figure 3.3
@@ -354,6 +345,45 @@ def data_prep():
     d.save("data_prep")
 
 
+# ---------------------------------------------------------------- LightGBM (Section 3.4.4)
+def tree_glyph(d, x, y, flip=False):
+    """Small leaf-wise tree: root, one leaf and a deeper branch."""
+    s = -1 if flip else 1
+    nodes = [(x, y), (x - 13 * s, y + 16), (x + 13 * s, y + 16), (x + 4 * s, y + 32), (x + 22 * s, y + 32)]
+    for a, b in ((0, 1), (0, 2), (2, 3), (2, 4)):
+        d.line([nodes[a], nodes[b]], NEUT, 0.9, head=False)
+    for i, (nx, ny) in enumerate(nodes):
+        leaf = i in (1, 3, 4)
+        d.rect(nx - 4, ny - 4, 8, 8, GTINT if leaf else "white", GREEN if leaf else NEUT, r=4 if not leaf else 1, sw=0.9)
+
+
+def lightgbm():
+    d = Drawing(112)
+    y0 = 18
+    # labelled samples
+    d.text(46, 10, "Labelled Samples", 8.5, "middle", "bold")
+    d.ref(0.5, y0, 92, 30)
+    d.text(46, y0 + 13, Wr(8) + ": Label 0", 8, "middle", fill=BLUE)
+    d.text(46, y0 + 24, "500 Samples", 8, "middle", fill=BLUE)
+    d.cur(0.5, y0 + 36, 92, 30)
+    d.text(46, y0 + 49, Wc(8, "white") + '<tspan fill="white">: Label 1</tspan>', 8, "middle", fill="white")
+    d.text(46, y0 + 60, "200 Samples", 8, "middle", fill="white")
+    d.line([(93, y0 + 33), (113.5, y0 + 33)], NEUT)
+    # trees
+    tx = [140, 196, 288]
+    for i, (x, lab) in enumerate(zip(tx, ["Tree 1", "Tree 2", "Tree 50"])):
+        tree_glyph(d, x, y0 + 14, flip=(i == 1))
+        d.text(x, y0 + 62, lab, 8, "middle")
+    for x in (168, 224, 260):
+        d.text(x, y0 + 34, "+", 10, "middle", "bold", NEUT)
+    d.text(242, y0 + 34, "…", 10, "middle", "bold", NEUT)
+    d.line([(118, y0 + 76), (312, y0 + 76)], NEUT, 0.8, head=True)
+    d.text(215, y0 + 86, "Trees Added in Sequence", 8, "middle", fill=NEUT)
+    d.line([(316, y0 + 33), (329.5, y0 + 33)], NEUT)
+    box(d, 330, y0 + 6, 88, 54, "Score", ["Sum of 50 Trees", "Probability of", "Current Window"], GTINT, GREEN, GREEN)
+    d.save("lightgbm")
+
+
 # ---------------------------------------------------------------- C2ST with 5 folds (Section 3.4)
 def c2st_folds():
     # labelled windows -> LightGBM on five folds -> out-of-fold scores -> AUC -> gate (merges the former
@@ -463,7 +493,7 @@ def eadd_flow():
         nonlocal y
         d.line([(cx, y), (cx, y + 11.5)], TEXT)
         if label:
-            d.text(cx + 4, y + 9, label, 8, fill=NEUT)
+            d.text(cx + 4, y + 9, label, 8.5, weight="bold", fill=GREEN)
         y += 12
 
     def decision(label, to_loop=True):
@@ -472,7 +502,7 @@ def eadd_flow():
         diamond(d, cx, cy, bw / 2, 18, label)
         if to_loop:
             d.line([(cx + bw / 2, cy), (nx, cy)], NEUT, head=False)
-            d.text(cx + bw / 2 + 5, cy - 4, "No", 8, fill=NEUT)
+            d.text(cx + bw / 2 + 5, cy - 4, "No", 8.5, weight="bold", fill=TEXT)
         y += 36
         return cy
 
@@ -484,7 +514,7 @@ def eadd_flow():
     # warm-up: the first 500 samples (and the samples after a reset) fill the reference
     sx, sw = 320, 64
     d.line([(cx + bw / 2, cy), (sx - 0.5, cy)], NEUT)
-    d.text(cx + bw / 2 + 3, cy - 4, "No", 8, fill=NEUT)
+    d.text(cx + bw / 2 + 3, cy - 4, "No", 8.5, weight="bold", fill=TEXT)
     d.ref(sx, cy - 12, sw, 24)
     d.text(sx + sw / 2, cy + 3.5, "Add to " + Wr(9, BLUE), 9, "middle", "bold", BLUE)
     d.line([(sx + sw, cy), (nx, cy)], NEUT, head=False)
@@ -630,5 +660,5 @@ def metric_match():
 
 if __name__ == "__main__":
     for f in (overview, reference, history_null, roadmap, data_prep, eadd_flow, aspt_rules, treeshap,
-              metric_match, c2st_folds, eval_stages):
+              metric_match, c2st_folds, eval_stages, lightgbm):
         f()

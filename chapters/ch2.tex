@@ -4,7 +4,7 @@
 \section{Overview}
 Drift detection provides evidence that the data or prediction problem has changed \citep{Lu2018, Gama2014}. When the change affects a deployed model, an alert can prompt investigation or adaptation \citep{Bayram2022}. This chapter distinguishes types of drift, compares detection methods by the information they use, and reviews how detectors can identify the features involved in a shift.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
     \centering
     \includegraphics[width=\textwidth]{figures/fig_c2st_concept.pdf}
     \caption[Feature drift in one feature shown by two windows]{A reference and a current window of one feature $x$, with no drift in panel~(a) and a mean shift in panel~(b).}
@@ -14,7 +14,7 @@ Drift detection provides evidence that the data or prediction problem has change
 Feature drift can be seen by comparing a reference window of past samples with a current window of recent ones. When both windows come from the same distribution, their densities overlap closely, as in panel~(a) of Figure~\ref{fig:feature-drift}, and a classifier that tries to tell the two windows apart does no better than chance, with an AUC near 0.5. After a mean shift, the current window moves away from the reference, as in panel~(b), and the same classifier separates the windows well. A formal test still has to decide how much separation is more than chance, by comparing the observed separation with what would be expected under a specified null.
 
 \section{Historical Evolution of Drift Detection}
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering
 \caption[Historical evolution of drift detection research]{Historical evolution of drift detection research.}
 \label{tab:timeline}
@@ -75,7 +75,7 @@ The joint distribution of features and labels can be written as $P(X, y) = P(X)\
 
 \textbf{Prior Probability Drift (Label Shift):} The marginal distribution of labels $P(y)$ changes while $P(X \mid y)$ remains stable \citep{Zliobaite2010}. For example, the prevalence of a disease may change seasonally while the distribution of measurements within each diagnostic class stays stable. A change in class prevalence can also change the overall feature distribution.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
     \centering
     \includegraphics[width=\textwidth]{figures/fig_drift_nature.pdf}
     \caption[Three types of drift by the nature of the change]{Feature drift, concept drift and label shift in a spam filter with two features.}
@@ -105,7 +105,7 @@ Understanding drift patterns is important for detector design: abrupt drift requ
 
 The patterns also differ in what a detector that compares two windows sees at each check. After an abrupt drift, the newest samples all come from the new distribution, so a current window of a few hundred samples differs clearly from any reference taken before the drift. During gradual drift the share of new samples in a window grows a little with each check, and during incremental drift the distribution itself moves in small steps. Two windows that are close in time then stay similar to each other, even when the stream as a whole has moved far from where it started. A gradual or incremental drift can therefore be missed by a detector that only compares neighbouring windows, while a reference that keeps older samples still sees the change.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
     \centering
     \includegraphics[width=\textwidth]{figures/fig_drift_patterns.pdf}
     \caption[Four temporal drift patterns]{Four temporal drift patterns illustrated on one feature of a synthetic stream.}
@@ -116,11 +116,10 @@ The four patterns look different even on a single feature. In the synthetic stre
 
 Each pattern has typical sources in deployed systems \citep{Gama2014, Zliobaite2010}. Abrupt drift follows a discrete event, such as a change in a data pipeline or a new sensor, after which the inputs change at once. Gradual drift appears when one population gradually replaces another, for example as the customer base of a service changes over months. Incremental drift appears when a quantity moves a little at a time, as when a sensor drifts out of calibration, and recurring drift follows seasons and other cycles.
 
-\subsectionpage
 \subsection{Summary Taxonomy}
 The two dimensions are independent: a change of any nature can follow any temporal pattern. A drift is therefore described by one entry from each dimension, for example a gradual feature drift or an abrupt concept drift. The taxonomy below combines both dimensions and is used throughout this thesis.
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering
 \caption[Taxonomy of drift types referenced in this thesis]{Taxonomy of drift types referenced in this thesis.}
 \label{tab:drift-taxonomy}
@@ -150,14 +149,13 @@ Category & Type & Description \\
 
 The descriptions in Table~\ref{tab:drift-taxonomy} are short forms. Feature drift, for example, is a change in the inputs $P(X)$ that does not require a change in the label distribution $P(y)$ or in the relationship $P(y \mid X)$. In practice it can still affect the target, because a model can make more errors on inputs unlike those it was trained on. The changes in Table~\ref{tab:drift-taxonomy} can occur together. The thesis focuses on changes in $P(X)$ and uses the temporal patterns to evaluate how quickly detectors respond. Its streams contain abrupt, gradual, incremental and recurring feature drift, while concept drift and label shift are not targeted, because the detectors never see task labels. A change in $P(y \mid X)$ alone is therefore outside what any detector in this thesis can find, and a label shift is found only through the change in $P(X)$ that comes with it. The temporal patterns also decide which measure shows a detector's weakness. On abrupt drift, almost every detector finds the change, so the delay is the measure that separates them. On gradual and incremental drift, a detector may never raise an alarm, so the share of drift points it finds comes first. On streams without drift, only false alarms can be measured. Chapter~\ref{chap:methodology} uses these three views as the measures of the evaluation.
 
-\sectionpage
 \section{Classification of Drift Detection Methods}
 Surveys of the concept drift literature group detection methods in several ways \citep{Lu2018, Gama2014, Tsymbal2004, Hinder2024}. \citet{Lu2018}, for example, group them by the test statistic they use, into methods based on the error rate, methods based on the data distribution and methods based on multiple hypothesis tests. This thesis groups them by a different criterion, whether a method needs task labels, because EADD never sees them. Supervised methods need task labels, unsupervised methods work without them, and hybrid methods combine several signals, some of which may need labels. The next three subsections follow this grouping, and each ends with a table that lists the methods it reviews with their year and the signal they monitor.
 
 \subsection{Supervised Drift Detection Methods}
 Supervised detectors require task labels and can monitor a deployed model's prediction errors \citep{Gama2014, Gama2004}. DDM compares the error rate and its standard deviation with thresholds derived from the binomial distribution \citep{Gama2004}. EDDM tracks the distance between consecutive errors to improve sensitivity to gradual drift \citep{BaenaGarcia2006}. The Page--Hinkley test can monitor errors or other signals by accumulating deviations from a reference level \citep{Page1954, Hinkley1971}. The Hoeffding Drift Detection Method (HDDM) has average and weighted-average variants that target abrupt and gradual changes \citep{FriasBlanco2015}. Table~\ref{tab:supervised-methods} lists these detectors.
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering
 \caption[Supervised drift detectors]{Supervised drift detectors reviewed in this chapter.}
 \label{tab:supervised-methods}
@@ -188,7 +186,7 @@ A univariate test looks at one feature at a time, so a stream with \(d\) feature
 
 Table~\ref{tab:method-comparison} contrasts one example of each kind of test: two univariate tests, the Population Stability Index (PSI) and the KS test, one multivariate test, MMD, and the discriminative approach. Table~\ref{tab:unsupervised-methods} at the end of this subsection lists further detectors of each kind.
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering
 \caption[Comparison of drift detection approaches]{Univariate, multivariate and discriminative drift tests compared.}
 \label{tab:method-comparison}
@@ -232,7 +230,7 @@ The benchmark evaluated the alarm outputs and their effects on classifier perfor
 
 Table~\ref{tab:unsupervised-methods} lists the unsupervised detectors reviewed in this subsection, the data each takes and the statistic it compares. Most take a vector of numerical features. The univariate tests take one numerical feature, and a classifier test takes any features its classifier accepts.
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering
 \caption[Unsupervised drift detectors]{Unsupervised drift detectors reviewed in this chapter.}
 \label{tab:unsupervised-methods}
@@ -291,7 +289,7 @@ OCDD \citep{OCDD2021} & 2021 & Vector & Share of samples outside a one-class SVM
 \subsection{Hybrid and Ensemble Methods}
 Hybrid detectors combine signals such as model predictions, learned representations or metadata. Ensembles can aggregate signals from multiple detectors, and ensembles of classifiers can also support model adaptation \citep{Gama2014, Krawczyk2017}. Their requirements depend on the components. A method that relies on a fixed set of contexts can struggle when a new context appears \citep{Krawczyk2017}. Table~\ref{tab:hybrid-methods} lists hybrid methods reviewed in this chapter. Each combines the inputs with a model or with a small number of labels.
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering
 \caption[Hybrid drift detectors]{Hybrid drift detectors reviewed in this chapter.}
 \label{tab:hybrid-methods}
@@ -313,9 +311,8 @@ DriftLens \citep{DriftLens2024} & 2025 & Embeddings of a deep model, grouped by 
 \end{tabular}
 \end{table}
 
-\sectionpage
 \section{Limitations of Existing Methods}
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering
 \caption[Families of drift detection methods and their limitations]{Families of drift detection methods, with examples and their main limitations.}
 \label{tab:method-limitations}
@@ -350,7 +347,7 @@ Classifier tests can use all features jointly without task labels or outputs fro
 \section{Drift Localisation}
 Drift localisation asks where a drift occurs \citep{HinderLocalization2024}. The question can be posed for regions of the data space, that is, which samples are affected, or for features, that is, which input dimensions are affected. \citet{HinderLocalization2024} formalise localisation as finding the smallest region of the data space whose removal leaves no drift, and they survey the methods that address it. Most of these methods are built on local drift detection. Binning methods such as kdq-trees partition the data space and compare the samples in each cell \citep{Dasu2006}. Neighbourhood methods compare the local density around each sample, as in the local drift degree of \citet{Liu2017LDD}. Model-based methods train a probabilistic classifier to separate time periods and read the affected regions from its predictions \citep{HinderLocalization2024}.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
     \centering
     \includegraphics[width=\textwidth]{figures/fig_localisation.pdf}
     \caption[Two questions of drift localisation]{Drift localisation as a search for the affected samples and as a search for the affected features.}
@@ -363,7 +360,6 @@ Feature localisation asks which input dimensions are affected. \citet{Kulinski20
 
 These approaches address different questions, including which samples are affected, which feature distributions changed and which features contribute to a model score. Section~\ref{sec:discriminative-attribution} reviews attribution for a classifier trained to distinguish two windows.
 
-\sectionpage
 \section{Drift Mitigation and Adaptation Strategies}
 \label{sec:mitigation}
 Detecting drift is only the first step, and production systems must also respond to it. Drawing on \citet{Lu2018}, \citet{Gama2014} and \citet{Krawczyk2017}, this thesis groups mitigation strategies into five categories, each with distinct trade-offs:
@@ -382,7 +378,6 @@ Detecting drift is only the first step, and production systems must also respond
 
 An alarm can also prompt retraining if an investigation finds a change that matters to the model. This thesis evaluates detection and feature ranking, leaving the choice of mitigation to the application.
 
-\sectionpage
 \section{Discriminative and Attribution Approaches}
 \label{sec:discriminative-attribution}
 This section reviews the evidence used to detect a shift and the information available to investigate it after an alarm.
@@ -404,7 +399,7 @@ Reference policies also affect sensitivity. Adjacent D3 windows can move togethe
 
 Shuffling labels to calibrate a two-sample test assumes exchangeability under the null \citep{Good2005}. With positive serial dependence, consecutive observations can produce larger window-to-window fluctuations than random subsets. Shuffling can remove that structure and yield a null distribution that is too narrow, as shown for dependent kernel tests by \citet{Chwialkowski2014}. \citet{CobbContext2022} note that correlation over time means that recent batches of deployment data are often not an independent sample from the reference distribution. They handle this dependence differently, by testing for a difference conditional on a context variable such as time, so that changes explained by the context do not raise an alarm.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
     \centering
     \includegraphics[width=\textwidth]{figures/fig_autocorr_proof.pdf}
     \caption[Label shuffling on an autocorrelated stream]{Window means of a stationary autoregressive stream and the null distributions of the AUC from label shuffling and from earlier windows.}
