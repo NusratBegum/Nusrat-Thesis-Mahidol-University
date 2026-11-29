@@ -3,7 +3,7 @@
 This appendix lists the hyperparameters and settings of EADD used in the final test, so that the runs can be reproduced. The code, experiment logs and analysis scripts are available at \url{https://github.com/NusratBegum/unsupervised-concept-drift-detection}.
 
 \section{LightGBM Classifier}
-The window classifier uses LightGBM \citep{Ke2017} with the fixed standard tree configuration in Table~\ref{tab:lgbm-params} across all datasets rather than dataset-specific tuning, keeping per-check cost constant across EADD and D3-LightGBM. D3-LightGBM, the LightGBM variant of D3 used in the experiments, uses the exact same configuration. The default binary log-loss metric is not used, because no early stopping is applied.
+The window classifier uses LightGBM \citep{Ke2017} with the fixed standard tree configuration in Table~\ref{tab:lgbm-params} across all datasets rather than dataset-specific tuning, keeping per-check cost constant across EADD and D3-LightGBM. D3-LightGBM, the LightGBM variant of D3 used in the experiments, uses the exact same configuration. The default binary log-loss metric is not used, because no early stopping is applied. All parameters not listed in the table keep the defaults of LightGBM 4.7.0, and the seed of the run is passed to every model as its random state.
 
 \begin{table}[!htbp]
 \centering
@@ -13,7 +13,7 @@ The window classifier uses LightGBM \citep{Ke2017} with the fixed standard tree 
 \toprule
 Parameter & Value \\
 \midrule
-Boosting type & gbdt \\
+Boosting type & gbdt (gradient boosted decision trees) \\
 Number of trees & 50 \\
 Learning rate & 0.1 \\
 Maximum depth & $-1$ (no limit) \\
@@ -25,7 +25,7 @@ Threads & 1 \\
 \end{table}
 
 \section{Baseline Detector Settings}
-In the main evaluation, D3 uses logistic regression with the liblinear solver, default L2 penalty ($C = 1.0$) and unscaled stream features, matching the reference implementation. MMD-Online, LSDD-Online and CVM-Online use Alibi Detect defaults (Gaussian RBF kernels for MMD and LSDD, CPU backend, one thread, unscaled stream features) calibrated with an expected run time of 2,500 samples, window size 50, 500 reference samples and 25,000 bootstrap draws (100,000 for CVM-Online). The six benchmark detectors of \citet{Lukats2024} use the settings in Table~\ref{tab:benchmark-settings}, each with 500 reference samples.
+In the main evaluation, D3 uses logistic regression with the liblinear solver, default L2 penalty ($C = 1.0$) and unscaled stream features, matching the reference implementation. MMD-Online, LSDD-Online and CVM-Online use Alibi Detect defaults (Gaussian radial basis function (RBF) kernels for MMD and LSDD, CPU backend, one thread, unscaled stream features) calibrated with an expected run time of 2,500 samples, window size 50, 500 reference samples and 25,000 bootstrap draws (100,000 for CVM-Online). The six benchmark detectors of \citet{Lukats2024} use the settings in Table~\ref{tab:benchmark-settings}, each with 500 reference samples.
 
 \begin{table}[!htbp]
 \centering
@@ -46,7 +46,7 @@ UDetect & 25 training windows of 500 samples \\
 \end{table}
 
 \section{Experiment Environment and Runtime}
-All experiments ran on the CPU of an Apple~M4 workstation with 16\,GB of memory and no GPU (Section~\ref{sec:implementation}). Every detector used one thread, for LightGBM and for PyTorch in Alibi Detect, and only independent runs were executed in parallel, up to ten at a time. The runtimes in Chapter~\ref{chap:results} were measured one run at a time on the four INSECTS streams: the 5-fold LightGBM checks alone took 116 seconds per run, ASPT with the history null cut the runtime from 569 to 322 seconds per run (seeds 42 and 142), and ASPT with label shuffling cut it from 453 to 210 seconds per run.
+All experiments ran on the CPU of an Apple~M4 workstation with 16\,GB of memory and no GPU, except the CVM-Online runs, which ran on a Linux server with the same package versions. Every detector used one thread, for LightGBM and for PyTorch in Alibi Detect, and only independent runs were executed in parallel, up to ten at a time. The runtimes in Chapter~\ref{chap:results} were measured one run at a time on the four INSECTS streams: the 5-fold LightGBM checks alone took 116 seconds per run, ASPT with the history null cut the runtime from 569 to 322 seconds per run, and ASPT with label shuffling cut it from 453 to 210 seconds per run. The runs with the history null used the seeds 42 and 142, and both runtime checks used seeds of the exploratory benchmark, not those of the main evaluation.
 
 \section{Windows, Permutation Test and Feature Ranking}
 Table~\ref{tab:eadd-settings} lists the remaining settings of EADD used in the main evaluation.

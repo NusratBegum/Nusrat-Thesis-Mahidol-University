@@ -252,7 +252,7 @@ def detector_trace(ds, seed=3000, group=None):
 
 def fig_slow_drift_proof():
     panels = [("a", "Gradual", "SynthGradual", None), ("b", "Incremental", "SynthIncremental", None),
-              ("c", "Abrupt", "SynthAbrupt", None), ("d", r"AR(1), $\rho$ = 0.9, no drift", "AR0.9", "autocorrelated")]
+              ("c", "Abrupt", "SynthAbrupt", None), ("d", r"AR(1), $\rho$ = 0.9, No Drift", "AR0.9", "autocorrelated")]
     fig, axs = plt.subplots(2, 2, figsize=(W, 3.9), sharex=True, sharey=True)
     for ax, (letter, title, ds, group) in zip(axs.flat, panels):
         tr = detector_trace(ds, group=group)

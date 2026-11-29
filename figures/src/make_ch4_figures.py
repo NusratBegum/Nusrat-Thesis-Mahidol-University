@@ -23,6 +23,7 @@ S = {"EADD": dict(facecolor=GREEN, edgecolor=GREEN),
      "D3": dict(facecolor="white", edgecolor=AMBER, hatch="...."),
      "grey1": dict(facecolor="white", edgecolor=GREY, hatch="xxx"),
      "grey2": dict(facecolor="white", edgecolor=GREY, hatch="\\\\\\\\"),
+     "plain": dict(facecolor="white", edgecolor=GREY),
      "tint": dict(facecolor=LIGHT_GREEN, edgecolor=GREEN)}
 MK = {"EADD": dict(marker="o", color=GREEN, mfc=GREEN), "D3-LightGBM": dict(marker="s", color=BLUE, mfc="white"),
       "D3": dict(marker="^", color=AMBER, mfc="white"), "LSDD-Online": dict(marker="D", color=GREY, mfc="white"),
@@ -47,28 +48,31 @@ def fig_components():
     import analyze_benchmark as ab
     ps = pd.read_csv(os.path.join(R, "results_benchmark", "per_stream.csv"))
     ps["t"] = ps.dataset.map(ab.drift_type)
+    # only MTD by pattern: recall and the all-stream means are in tab:components, so the figure does not repeat them
     V = [("D3 (500/200, every 50)", "D3", "D3"),
          ("D3-LightGBM (500/200, every 50)", "D3-LightGBM", "D3-LightGBM"),
-         ("EADD parts: sliding, threshold only", "EADD, Sliding Reference Only", "grey1"),
+         ("EADD parts: sliding, threshold only", "EADD, Sliding Reference Only", "plain"),
          ("EADD parts: reservoir, threshold only", "EADD, Reservoir Added", "tint"),
          ("EADD (fixed, history null, stride 10)", "EADD, All Components", "EADD")]
     pats = ["abrupt", "gradual", "incremental", "recurring"]
     n = {p: ps[(ps.variant == V[0][0]) & (ps.t == p)].shape[0] for p in pats}
-    groups = [f"{p.capitalize()} ({n[p]})" for p in pats] + ["All 20 Streams"]
-
-    def vals(raw, m):
+    fig, ax = plt.subplots(figsize=(W, 3.9))
+    h = 0.8 / len(V)
+    y = np.arange(len(pats))
+    for i, (raw, lab, st) in enumerate(V):
         sub = ps[ps.variant == raw]
         assert len(sub) == 20
-        return [sub[sub.t == p][m].mean() for p in pats] + [sub[m].mean()]
-    fig, axs = plt.subplots(2, 1, figsize=(W, 4.6))
-    for ax, m, lab, fmt, top, p in ((axs[0], "recall", "Recall", lambda v: f"{v + 1e-9:.2f}", 1.25, "a"),
-                                    (axs[1], "mtd", "MTD (Samples)", lambda v: f"{v:.0f}", 1250, "b")):
-        grouped(ax, groups, [(l, st, vals(raw, m)) for raw, l, st in V], fmt, rot=90)
-        ax.set_ylim(0, top)
-        ax.set_ylabel(lab)
-        panel(ax, p)
-    axs[1].yaxis.set_major_formatter(SAMPLES)
-    fig.legend(*axs[0].get_legend_handles_labels(), loc="outside upper center", ncol=3)
+        v = [sub[sub.t == p].mtd.mean() for p in pats]
+        b = ax.barh(y + (i - (len(V) - 1) / 2) * h, v, h * 0.9, label=lab, linewidth=1, **S[st])
+        ax.bar_label(b, labels=[f"{x:,.0f}" for x in v], padding=3, fontsize=8)
+    ax.set_yticks(y, [f"{p.capitalize()} ({n[p]})" for p in pats])
+    ax.invert_yaxis()
+    ax.tick_params(axis="y", length=0)
+    ax.set_xlim(0, 1150)
+    ax.xaxis.set_major_formatter(SAMPLES)
+    ax.set_xlabel("MTD (Samples, Lower Is Better)")
+    ax.set_ylabel("Drift Pattern (Streams)")
+    fig.legend(*ax.get_legend_handles_labels(), loc="outside upper center", ncol=3)
     save_outlined(fig, "fig_components")
 
 
@@ -123,16 +127,22 @@ def fig_h2_bars():
 def fig_h2_source():
     df = pd.read_csv(os.path.join(R, "results_addendum7", "h2_source.csv"))
     groups = [rf"$\rho$ = {float(s[2:]):.2f}" for s in df.dataset] + ["Mean"]
-    cols = [("EADD", "EADD", "EADD"), ("EADD, sliding + history null", "Sliding Reference, History Null", "tint"),
-            ("EADD, label-shuffle null", "Reservoir, Shuffling Null", "grey1"), ("D3-LightGBM", "D3-LightGBM", "D3-LightGBM")]
+    # D3-LightGBM and the shuffling-null variant sit at the same ceiling on every stream: one line, not 14 equal bars
+    ceil = df["D3-LightGBM"].iloc[0]
+    assert (df["D3-LightGBM"] == ceil).all() and (df["EADD, label-shuffle null"] == ceil).all()
+    cols = [("EADD", "EADD", "EADD"), ("EADD, sliding + history null", "Sliding Reference, History Null", "tint")]
     series = [(lab, st, list(df[c]) + [df[c].mean()]) for c, lab, st in cols]
     fig, ax = plt.subplots(figsize=(W, 2.8))
-    x = grouped(ax, groups, series, lambda v: f"{v:.2f}", rot=90)
+    x = grouped(ax, groups, series, lambda v: f"{v:.2f}")
+    ax.axhline(ceil, color=BLUE, ls="--", lw=0.9, label="D3-LightGBM and Reservoir, Shuffling Null")
+    ax.annotate(f"{ceil:.2f}", (x[-1] + 0.45, ceil), xytext=(0, 3), textcoords="offset points", ha="right", va="bottom",
+                fontsize=8, color=BLUE)
     ax.axvline(x[-2] + 0.5, color="#BFBFBF", lw=0.6)
-    ax.set_ylim(0, 25.5)
-    ax.set_ylabel("False Alarms per\n10,000 Samples")
+    ax.set_xlim(x[0] - 0.55, x[-1] + 0.55)
+    ax.set_ylim(0, 22)
+    ax.set_ylabel("False Alarms per 10,000\nSamples (Lower Is Better)")
     ax.set_xlabel("Autocorrelated AR(1) Streams without Drift")
-    fig.legend(*ax.get_legend_handles_labels(), loc="outside upper center", ncol=4)
+    fig.legend(*ax.get_legend_handles_labels(), loc="outside upper center", ncol=3)
     save_outlined(fig, "fig_h2_source")
 
 
@@ -165,9 +175,8 @@ def fig_validity():
 # ---------------------------------------------------------------- 4.4 H3
 def fig_aspt():
     ps = pd.read_csv(os.path.join(R, "results_final", "per_stream.csv"))
-    fig = plt.figure(figsize=(W, 4.4))
-    gs = fig.add_gridspec(2, 2, height_ratios=[2.6, 1])
-    axa, axb, axc = fig.add_subplot(gs[0, 0]), fig.add_subplot(gs[0, 1]), fig.add_subplot(gs[1, :])
+    # the null-draw saving (former panel c) is a row of tab:h3, so only the two equal-values plots remain
+    fig, (axa, axb) = plt.subplots(1, 2, figsize=(W, 3.0))
     pts = dict(ls="none", marker="o", ms=5, color=GREEN, mec="white", mew=0.5)
     dr = ps[ps.group.isin(["slow", "abrupt"])]
     for ax, m, xl, yl, p in ((axa, "mtd", "MTD with the Full Test (Samples)", "MTD with ASPT (Samples)", "a"),
@@ -182,14 +191,6 @@ def fig_aspt():
         panel(ax, p)
         if m == "mtd":
             ax.xaxis.set_major_formatter(SAMPLES); ax.yaxis.set_major_formatter(SAMPLES)
-    pp = ps[ps.group.isin(["slow", "abrupt", "no drift"])].groupby("variant").perms_per_test.mean()
-    b = axc.barh([1, 0], [pp["EADD"], pp["EADD, full test"]], 0.55, color=[GREEN, "white"], edgecolor=GREEN, lw=1)
-    axc.bar_label(b, fmt="%.1f", padding=3)
-    axc.set_yticks([1, 0], ["ASPT", "Full Test"])
-    axc.tick_params(axis="y", length=0)
-    axc.set_xlim(0, 190)
-    axc.set_xlabel("Null Draws per Permutation Test (Mean over Streams with Tests)")
-    panel(axc, "c")
     fig.legend(*axa.get_legend_handles_labels(), loc="outside upper center", ncol=2)
     save_outlined(fig, "fig_aspt_equivalence")
 
@@ -203,7 +204,8 @@ def fig_h4():
         pat, _, src = d.replace("Inject", "").partition("_")
         if not src:
             return f"Synthetic ({d.replace('Synth', '')})"
-        src = src.replace("InsectsIncrementalBalanced", "INSECTS Incremental").replace("RialtoBridgeTimelapse", "Rialto")
+        # "INSECTS Base", not "INSECTS Incremental": avoids a clash with the annotated stream INSECTS Incremental-abrupt
+        src = src.replace("InsectsIncrementalBalanced", "INSECTS Base").replace("RialtoBridgeTimelapse", "Rialto")
         return f"{src} ({pat})"
     fig, ax = plt.subplots(figsize=(W, 3.8))
     y = np.arange(len(h))
@@ -231,15 +233,14 @@ def fig_h4_uni():
                 return p
         return "Other"
     df["pattern"] = df.dataset.map(pat)
-    groups = ["Abrupt", "Gradual", "Incremental", "All 21"]
-    sub = lambda g: df if g == "All 21" else df[df.pattern == g]
+    groups = ["Abrupt", "Gradual", "Incremental"]  # the all-stream means are in tab:h4-univariate
+    sub = lambda g: df[df.pattern == g]
     fig, axs = plt.subplots(2, 1, figsize=(W, 5.2), gridspec_kw=dict(height_ratios=[1, 1.15]))
     ax = axs[0]
     series = [("TreeSHAP", "EADD", [sub(g).treeshap.mean() for g in groups]),
               ("SMD", "grey2", [sub(g).smd.mean() for g in groups]),
               ("KS", "grey1", [sub(g).ks.mean() for g in groups])]
-    grouped(ax, [f"{g} ({len(sub(g))})" if g != "All 21" else "All 21 Streams" for g in groups], series,
-            lambda v: f"{v:.2f}")
+    grouped(ax, [f"{g} ({len(sub(g))})" for g in groups], series, lambda v: f"{v:.2f}")
     ax.axhline(df.chance.mean(), color=GREY, ls=":", lw=0.8, label="Chance")
     ax.set_ylim(0, 1.15)
     ax.set_ylabel("Mean Precision@$k$")
@@ -247,9 +248,10 @@ def fig_h4_uni():
     ax.legend(loc="upper center", bbox_to_anchor=(0.5, 1.22), ncol=4)
     ax = axs[1]
     ax.plot([0.38, 1.03], [0.38, 1.03], color=GREY, ls=":", lw=0.8, label="Equal Values")
-    for p, m, fill in (("Abrupt", "o", True), ("Gradual", "s", False), ("Incremental", "^", False)):
+    # hollow markers of different sizes, so points that coincide at KS = 1.0 stay visible
+    for p, m, ms in (("Abrupt", "o", 8), ("Gradual", "s", 6), ("Incremental", "^", 5)):
         s = df[df.pattern == p]
-        ax.plot(s.treeshap, s.ks, ls="none", marker=m, ms=6, mew=1, mec=INK, mfc=INK if fill else "white",
+        ax.plot(s.treeshap, s.ks, ls="none", marker=m, ms=ms, mew=1, mec=INK, mfc="none",
                 label=f"{p} Drift Stream", zorder=3, clip_on=False)
     ax.set_xlim(0.38, 1.03); ax.set_ylim(0.38, 1.03)
     ax.set_xlabel("TreeSHAP Precision@$k$"); ax.set_ylabel("KS Precision@$k$")
@@ -274,17 +276,16 @@ def fig_online():
             r = t[(t.group == grp) & (t.variant == v)]
             ax.plot(r.fa, r.mtd, ls="none", ms=7, mew=1.2, label=v, **MK[v])
             dx, dy, ha = OFF.get((grp, v), (8, 0, "left"))
-            ax.annotate(f"{v}: {r.fa.iloc[0]:.2f}, {r.mtd.iloc[0]:,.0f}", (r.fa.iloc[0], r.mtd.iloc[0]),
+            ax.annotate(v, (r.fa.iloc[0], r.mtd.iloc[0]),  # name only: the values are in tab:newer
                         xytext=(dx, dy), textcoords="offset points", va="center", ha=ha, fontsize=8,
-                        arrowprops=dict(arrowstyle="-", color="#BFBFBF", lw=0.6, shrinkA=0, shrinkB=4) if dy else None)
+                        arrowprops=dict(arrowstyle="-", color="#BFBFBF", lw=0.6, shrinkA=0, shrinkB=4) if (grp, v) in OFF else None)
         ax.set_xlim(-0.5, 13.5)
         ax.set_ylim(0, ymax)
         ax.set_xlabel("False Alarms per Stream (Lower Is Better)")
-        ax.set_ylabel("MTD (Samples)")
+        ax.set_ylabel("MTD (Samples,\nLower Is Better)")
         ax.yaxis.set_major_formatter(SAMPLES)
         panel(ax, p, title)
-    fig.legend(*axs[0].get_legend_handles_labels(), loc="outside upper center", ncol=6, columnspacing=1.0)
-    save_outlined(fig, "fig_newer_detectors")
+    save_outlined(fig, "fig_newer_detectors")  # no legend: every point carries its detector's name
 
 
 ALL = dict(components=fig_components, h1=fig_h1_bars, h2=fig_h2_bars, h2src=fig_h2_source, validity=fig_validity,

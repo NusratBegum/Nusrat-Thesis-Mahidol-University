@@ -2,8 +2,8 @@
 <text x="50.50" y="15.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="middle" font-weight="normal" font-style="normal" fill="#595959">Stage 1</text>
 <text x="50.50" y="26.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="middle" font-weight="bold" font-style="normal" fill="#1A1A1A">Exploratory Benchmark</text>
 <polyline points="6.50,32.00 94.50,32.00" fill="none" stroke="#BFBFBF" stroke-width="0.6" stroke-linejoin="miter"/>
-<text x="50.50" y="44.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="middle" font-weight="normal" font-style="normal" fill="#1A1A1A">42 Streams</text>
-<text x="50.50" y="55.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="middle" font-weight="normal" font-style="normal" fill="#1A1A1A">Seeds 42 to 442 (5)</text>
+<text x="50.50" y="44.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="middle" font-weight="normal" font-style="normal" fill="#1A1A1A">38 Streams</text>
+<text x="50.50" y="55.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="middle" font-weight="normal" font-style="normal" fill="#1A1A1A">5 Seeds (42 to 442)</text>
 <text x="50.50" y="66.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="middle" font-weight="normal" font-style="normal" fill="#1A1A1A">EADD and D3 Variants</text>
 <text x="50.50" y="77.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="middle" font-weight="normal" font-style="normal" fill="#1A1A1A">6 Benchmark Detectors</text>
 <polyline points="6.50,87.00 94.50,87.00" fill="none" stroke="#BFBFBF" stroke-width="0.6" stroke-linejoin="miter"/>
@@ -12,7 +12,7 @@
 <text x="156.00" y="15.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="middle" font-weight="normal" font-style="normal" fill="#595959">Stage 2</text>
 <text x="156.00" y="26.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="middle" font-weight="bold" font-style="normal" fill="#1A1A1A">Replication</text>
 <polyline points="112.00,32.00 200.00,32.00" fill="none" stroke="#BFBFBF" stroke-width="0.6" stroke-linejoin="miter"/>
-<text x="156.00" y="44.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="middle" font-weight="normal" font-style="normal" fill="#1A1A1A">35 Streams</text>
+<text x="156.00" y="44.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="middle" font-weight="normal" font-style="normal" fill="#1A1A1A">34 Streams</text>
 <text x="156.00" y="55.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="middle" font-weight="normal" font-style="normal" fill="#1A1A1A">Seeds 1000 to 1009</text>
 <text x="156.00" y="66.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="middle" font-weight="normal" font-style="normal" fill="#1A1A1A">and 2000 to 2009</text>
 <text x="156.00" y="77.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="middle" font-weight="normal" font-style="normal" fill="#1A1A1A">EADD, D3-LightGBM, D3</text>
@@ -28,7 +28,7 @@
 <text x="261.50" y="66.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="middle" font-weight="normal" font-style="normal" fill="#1A1A1A">EADD, EADD Full Test,</text>
 <text x="261.50" y="77.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="middle" font-weight="normal" font-style="normal" fill="#1A1A1A">D3-LightGBM, D3</text>
 <polyline points="217.50,87.00 305.50,87.00" fill="none" stroke="#BFBFBF" stroke-width="0.6" stroke-linejoin="miter"/>
-<text x="261.50" y="100.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="middle" font-weight="normal" font-style="normal" fill="#595959">Test H1 to H4</text>
+<text x="261.50" y="100.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="middle" font-weight="normal" font-style="normal" fill="#595959">Test the Hypotheses</text>
 <polyline points="206.50,57.00 211.00,57.00" fill="none" stroke="#595959" stroke-width="1.0" marker-end="url(#h595959)" stroke-linejoin="miter"/>
 <rect x="317.00" y="2.00" width="100.00" height="110.00" rx="2" fill="white" stroke="#595959" stroke-width="1.0"/>
 <text x="367.00" y="15.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="middle" font-weight="normal" font-style="normal" fill="#595959">Stage 4</text>

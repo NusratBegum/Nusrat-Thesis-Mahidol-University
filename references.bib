@@ -331,7 +331,6 @@
   author    = {Yaniv Ovadia and Emily Fertig and Jie Ren and Zachary Nado and D. Sculley and Sebastian Nowozin and Joshua Dillon and Balaji Lakshminarayanan and Jasper Snoek},
   title     = {Can You Trust Your Model's Uncertainty? {E}valuating Predictive Uncertainty Under Dataset Shift},
   booktitle = {Advances in Neural Information Processing Systems 32 (NeurIPS)},
-  pages     = {13991--14002},
   year      = {2019}
 }
 
@@ -684,12 +683,14 @@
   doi       = {10.1145/3637528.3672016}
 }
 
-@misc{AdvAttackDrift2024,
-  author       = {Fabian Hinder and Valerie Vaquet and Barbara Hammer},
-  title        = {Adversarial Attacks for Drift Detection},
-  howpublished = {arXiv preprint arXiv:2411.16591},
-  year         = {2024},
-  note         = {Extended version of the ESANN 2025 paper}
+@inproceedings{AdvAttackDrift2024,
+  author    = {Fabian Hinder and Valerie Vaquet and Barbara Hammer},
+  title     = {Adversarial Attacks for Drift Detection},
+  booktitle = {Proceedings of the 33rd European Symposium on Artificial Neural Networks, Computational Intelligence and Machine Learning (ESANN)},
+  publisher = {i6doc.com},
+  pages     = {555--560},
+  year      = {2025},
+  note      = {arXiv:2411.16591}
 }
 
 @inproceedings{SGShift2025,
@@ -1112,6 +1113,7 @@
   title   = {Detecting Concept Change in Dynamic Data Streams: A Sequential Approach Based on Reservoir Sampling},
   journal = {Machine Learning},
   volume  = {97},
+  number  = {3},
   pages   = {259--293},
   year    = {2014},
   doi     = {10.1007/s10994-013-5433-9}
@@ -1238,4 +1240,51 @@
   pages     = {336--351},
   year      = {1995},
   doi       = {10.1175/1520-0442(1995)008<0336:TSCIAI>2.0.CO;2}
+}
+
+% ============================================================================
+% Added 29 Nov 2026 (verified on PMLR, JMLR and Crossref)
+% ============================================================================
+
+@inproceedings{CobbContext2022,
+  author    = {Cobb, Oliver and Van Looveren, Arnaud},
+  title     = {Context-Aware Drift Detection},
+  booktitle = {Proceedings of the 39th International Conference on Machine Learning (ICML)},
+  series    = {Proceedings of Machine Learning Research},
+  volume    = {162},
+  pages     = {4087--4111},
+  year      = {2022},
+  eprint    = {2203.08644},
+  archivePrefix = {arXiv}
+}
+
+@article{Pedregosa2011,
+  author    = {Pedregosa, Fabian and Varoquaux, Ga{\"e}l and Gramfort, Alexandre and Michel, Vincent and Thirion, Bertrand and Grisel, Olivier and Blondel, Mathieu and Prettenhofer, Peter and Weiss, Ron and Dubourg, Vincent and Vanderplas, Jake and Passos, Alexandre and Cournapeau, David and Brucher, Matthieu and Perrot, Matthieu and Duchesnay, {\'E}douard},
+  title     = {Scikit-learn: Machine Learning in {P}ython},
+  journal   = {Journal of Machine Learning Research},
+  volume    = {12},
+  number    = {85},
+  pages     = {2825--2830},
+  year      = {2011}
+}
+
+@article{Montiel2021,
+  author    = {Montiel, Jacob and Halford, Max and Mastelini, Saulo Martiello and Bolmier, Geoffrey and Sourty, Raphael and Vaysse, Robin and Zouitine, Adil and Gomes, Heitor Murilo and Read, Jesse and Abdessalem, Talel and Bifet, Albert},
+  title     = {River: Machine Learning for Streaming Data in {P}ython},
+  journal   = {Journal of Machine Learning Research},
+  volume    = {22},
+  number    = {110},
+  pages     = {1--8},
+  year      = {2021}
+}
+
+@article{Moreno2012,
+  author    = {Moreno-Torres, Jose G. and Raeder, Troy and Alaiz-Rodr{\'i}guez, Roc{\'i}o and Chawla, Nitesh V. and Herrera, Francisco},
+  title     = {A Unifying View on Dataset Shift in Classification},
+  journal   = {Pattern Recognition},
+  volume    = {45},
+  number    = {1},
+  pages     = {521--530},
+  year      = {2012},
+  doi       = {10.1016/j.patcog.2011.06.019}
 }
