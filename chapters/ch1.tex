@@ -31,7 +31,7 @@ The study focuses on changes in $P(X)$ in multivariate tabular data streams. Eac
 This study relies on three assumptions:
 \begin{enumerate}
     \item After startup or a reset, the reference needs enough observations from the current regime to represent it before the next shift. Two shifts close together can therefore be missed.
-    \item Under no drift, earlier windows with comparable temporal dependence provide an approximate empirical reference for the observed AUC. The earlier windows overlap and, directly after an alarm, use a smaller reference than the observed AUC, so this holds only approximately. The validity checks in Chapter~\ref{chap:methodology} therefore measure how often the test rejects when no drift is present.
+    \item Under no drift, earlier windows with comparable temporal dependence provide an approximate empirical reference for the observed AUC. The earlier windows overlap, are not exactly exchangeable and, directly after an alarm, use a smaller reference than the observed AUC, so this holds only approximately.
     \item Injected drift locations are known. Documented INSECTS transitions serve as scoring landmarks \citep{Souza2020}. On the gradual and incremental INSECTS streams the data change throughout, so \citet{Lukats2024} did not score detection times there, and this thesis reads those scores with that caveat. On those streams, an alarm between two landmarks is counted as false even if the data did change.
 \end{enumerate}
 
@@ -63,5 +63,4 @@ This thesis makes the following contributions:
 
     \item A comparative evaluation on synthetic and real data streams, including comparisons that add the components of EADD one at a time and a comparison of feature rankings against known feature changes.
 \end{enumerate}
-An earlier version of EADD was published in \citet{Begum2026JCSSE}. The evaluation in this thesis uses corrected components and new streams, and it supersedes the results reported there.
 

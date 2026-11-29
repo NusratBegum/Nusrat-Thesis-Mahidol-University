@@ -30,6 +30,11 @@ MK = {"EADD": dict(marker="o", color=GREEN, mfc=GREEN), "D3-LightGBM": dict(mark
       "MMD-Online": dict(marker="X", color=GREY, mfc="white"), "CVM-Online": dict(marker="P", color=GREY, mfc="white")}
 
 
+def legend_right(fig, handles, labels):
+    """The student's rule (fixes of 29 Nov): every legend sits outside the plot, on the right, one entry per row."""
+    fig.legend(handles, labels, loc="outside right upper", ncol=1)
+
+
 def grouped(ax, groups, series, fmt, rot=0, w=None, pad=2, fs=8):
     """Vertical grouped bars. series: list of (label, style key, values per group)."""
     n = len(series)
@@ -72,7 +77,7 @@ def fig_components():
     ax.xaxis.set_major_formatter(SAMPLES)
     ax.set_xlabel("MTD (Samples, Lower Is Better)")
     ax.set_ylabel("Drift Pattern (Streams)")
-    fig.legend(*ax.get_legend_handles_labels(), loc="outside upper center", ncol=3)
+    legend_right(fig, *ax.get_legend_handles_labels())
     save_outlined(fig, "fig_components")
 
 
@@ -130,11 +135,11 @@ def fig_h2_source():
     # D3-LightGBM and the shuffling-null variant sit at the same ceiling on every stream: one line, not 14 equal bars
     ceil = df["D3-LightGBM"].iloc[0]
     assert (df["D3-LightGBM"] == ceil).all() and (df["EADD, label-shuffle null"] == ceil).all()
-    cols = [("EADD", "EADD", "EADD"), ("EADD, sliding + history null", "Sliding Reference, History Null", "tint")]
+    cols = [("EADD", "EADD", "EADD"), ("EADD, sliding + history null", "Sliding Reference,\nHistory Null", "tint")]
     series = [(lab, st, list(df[c]) + [df[c].mean()]) for c, lab, st in cols]
     fig, ax = plt.subplots(figsize=(W, 2.8))
     x = grouped(ax, groups, series, lambda v: f"{v:.2f}")
-    ax.axhline(ceil, color=BLUE, ls="--", lw=0.9, label="D3-LightGBM and Reservoir, Shuffling Null")
+    ax.axhline(ceil, color=BLUE, ls="--", lw=0.9, label="D3-LightGBM and\nReservoir, Shuffling Null")
     ax.annotate(f"{ceil:.2f}", (x[-1] + 0.45, ceil), xytext=(0, 3), textcoords="offset points", ha="right", va="bottom",
                 fontsize=8, color=BLUE)
     ax.axvline(x[-2] + 0.5, color="#BFBFBF", lw=0.6)
@@ -142,7 +147,8 @@ def fig_h2_source():
     ax.set_ylim(0, 22)
     ax.set_ylabel("False Alarms per 10,000\nSamples (Lower Is Better)")
     ax.set_xlabel("Autocorrelated AR(1) Streams without Drift")
-    fig.legend(*ax.get_legend_handles_labels(), loc="outside upper center", ncol=3)
+    h, l = ax.get_legend_handles_labels()
+    legend_right(fig, h[1:] + h[:1], l[1:] + l[:1])  # bars first, then the shared ceiling line
     save_outlined(fig, "fig_h2_source")
 
 
@@ -191,7 +197,7 @@ def fig_aspt():
         panel(ax, p)
         if m == "mtd":
             ax.xaxis.set_major_formatter(SAMPLES); ax.yaxis.set_major_formatter(SAMPLES)
-    fig.legend(*axa.get_legend_handles_labels(), loc="outside upper center", ncol=2)
+    legend_right(fig, *axa.get_legend_handles_labels())
     save_outlined(fig, "fig_aspt_equivalence")
 
 
@@ -220,7 +226,8 @@ def fig_h4():
     ax.set_xlim(0, 1.12)
     ax.set_xticks(np.arange(0, 1.01, 0.2))
     ax.set_xlabel("Precision@$k$ at the First Detection of Each Drift Point")
-    fig.legend(*ax.get_legend_handles_labels(), loc="outside upper center", ncol=2)
+    h, l = ax.get_legend_handles_labels()
+    legend_right(fig, h[::-1], l[::-1])  # TreeSHAP bars first, then the chance marks
     save_outlined(fig, "fig_h4_precision")
 
 
@@ -233,59 +240,40 @@ def fig_h4_uni():
                 return p
         return "Other"
     df["pattern"] = df.dataset.map(pat)
-    groups = ["Abrupt", "Gradual", "Incremental"]  # the all-stream means are in tab:h4-univariate
+    groups = ["Abrupt", "Gradual", "Incremental"]  # the all-stream means and per-stream counts are in tab:h4-univariate
     sub = lambda g: df[df.pattern == g]
-    fig, axs = plt.subplots(2, 1, figsize=(W, 5.2), gridspec_kw=dict(height_ratios=[1, 1.15]))
-    ax = axs[0]
+    # the former panel (b), KS against TreeSHAP per stream, was dropped (student, 29 Nov): its counts are in the table
+    fig, ax = plt.subplots(figsize=(W, 2.6))
     series = [("TreeSHAP", "EADD", [sub(g).treeshap.mean() for g in groups]),
               ("SMD", "grey2", [sub(g).smd.mean() for g in groups]),
               ("KS", "grey1", [sub(g).ks.mean() for g in groups])]
-    grouped(ax, [f"{g} ({len(sub(g))})" for g in groups], series, lambda v: f"{v:.2f}")
+    grouped(ax, [f"{g} Drift ({len(sub(g))} Streams)" for g in groups], series, lambda v: f"{v:.2f}")
     ax.axhline(df.chance.mean(), color=GREY, ls=":", lw=0.8, label="Chance")
-    ax.set_ylim(0, 1.15)
+    ax.set_ylim(0, 1.12)
     ax.set_ylabel("Mean Precision@$k$")
-    panel(ax, "a")
-    ax.legend(loc="upper center", bbox_to_anchor=(0.5, 1.22), ncol=4)
-    ax = axs[1]
-    ax.plot([0.38, 1.03], [0.38, 1.03], color=GREY, ls=":", lw=0.8, label="Equal Values")
-    # hollow markers of different sizes, so points that coincide at KS = 1.0 stay visible
-    for p, m, ms in (("Abrupt", "o", 8), ("Gradual", "s", 6), ("Incremental", "^", 5)):
-        s = df[df.pattern == p]
-        ax.plot(s.treeshap, s.ks, ls="none", marker=m, ms=ms, mew=1, mec=INK, mfc="none",
-                label=f"{p} Drift Stream", zorder=3, clip_on=False)
-    ax.set_xlim(0.38, 1.03); ax.set_ylim(0.38, 1.03)
-    ax.set_xlabel("TreeSHAP Precision@$k$"); ax.set_ylabel("KS Precision@$k$")
-    ax.legend(loc="lower right")
-    panel(ax, "b")
+    legend_right(fig, *ax.get_legend_handles_labels())
     save_outlined(fig, "fig_h4_univariate")
 
 
 # ---------------------------------------------------------------- 4.6 online detectors
-OFF = {("slow", "MMD-Online"): (-8, 14, "right"), ("slow", "LSDD-Online"): (-6, -18, "right"),
-       ("abrupt", "D3"): (40, 14, "left"), ("abrupt", "D3-LightGBM"): (40, 0, "left"),
-       ("abrupt", "EADD"): (40, -14, "left")}
-
-
 def fig_online():
     t = pd.read_csv(os.path.join(R, "results_final", "online_per_type.csv"))
     t["variant"] = t.variant.str.replace(" (100k)", "", regex=False)
-    fig, axs = plt.subplots(2, 1, figsize=(W, 5.2))
+    fig, axs = plt.subplots(2, 1, figsize=(W, 4.6), sharex=True)
     for ax, grp, p, title, ymax in ((axs[0], "slow", "a", "Gradual and Incremental Drift (14 Streams)", 1180),
                                      (axs[1], "abrupt", "b", "Abrupt Drift (7 Streams)", 150)):
+        ax.grid(color="#D9D9D9", lw=0.5)
         for v in MK:
             r = t[(t.group == grp) & (t.variant == v)]
             ax.plot(r.fa, r.mtd, ls="none", ms=7, mew=1.2, label=v, **MK[v])
-            dx, dy, ha = OFF.get((grp, v), (8, 0, "left"))
-            ax.annotate(v, (r.fa.iloc[0], r.mtd.iloc[0]),  # name only: the values are in tab:newer
-                        xytext=(dx, dy), textcoords="offset points", va="center", ha=ha, fontsize=8,
-                        arrowprops=dict(arrowstyle="-", color="#BFBFBF", lw=0.6, shrinkA=0, shrinkB=4) if (grp, v) in OFF else None)
         ax.set_xlim(-0.5, 13.5)
         ax.set_ylim(0, ymax)
-        ax.set_xlabel("False Alarms per Stream (Lower Is Better)")
         ax.set_ylabel("MTD (Samples,\nLower Is Better)")
         ax.yaxis.set_major_formatter(SAMPLES)
         panel(ax, p, title)
-    save_outlined(fig, "fig_newer_detectors")  # no legend: every point carries its detector's name
+    axs[1].set_xlabel("False Alarms per Stream (Lower Is Better)")
+    legend_right(fig, *axs[0].get_legend_handles_labels())  # the values are in tab:newer
+    save_outlined(fig, "fig_newer_detectors")
 
 
 ALL = dict(components=fig_components, h1=fig_h1_bars, h2=fig_h2_bars, h2src=fig_h2_source, validity=fig_validity,

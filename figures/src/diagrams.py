@@ -108,42 +108,48 @@ def overview():
     # EADD only: the stream enters the two windows, then one check runs from left to right (rulebook D23:
     # no evaluation steps and no hypothesis labels in this figure; the details of one check are in Figure 3.3)
     d = Drawing(140)
-    # input stream
+    # input stream: feature vectors x_t, no labels
     d.text(0, 68, "Stream", 9, weight="bold")
-    for k in range(12):
+    for k in range(11):
         d.line([(2 + k * 3.6, 76), (2 + k * 3.6, 84)], NEUT, 0.8, head=False)
-    d.line([(46, 80), (60, 80), (60, 57), (73.5, 57)], NEUT)
-    d.line([(60, 80), (60, 107), (73.5, 107)], NEUT)
+    d.text(0, 97, "Features " + sub("x", "t", 8), 8, fill=NEUT)
+    d.line([(42, 80), (56, 80), (56, 57), (69.5, 57)], NEUT)
+    d.line([(56, 80), (56, 107), (69.5, 107)], NEUT)
     # windows
-    d.ref(74, 40, 84, 34)
-    d.text(81, 54, "Reference " + Wr(9, BLUE), 9, weight="bold", fill=BLUE)
-    d.text(81, 66, "Reservoir of 500", 8)
-    d.cur(74, 90, 84, 34)
-    d.text(81, 104, "Current " + Wc(9, "white"), 9, weight="bold", fill="white")
-    d.text(81, 116, "Newest 200", 8, fill="white")
-    d.line([(158, 57), (165, 57), (165, 74), (171.5, 74)], BLUE)
-    d.line([(158, 107), (165, 107), (165, 90), (171.5, 90)], GREEN)
-    # classifier two-sample test
-    d.rect(172, 61, 62, 42)
-    d.text(203, 77, "C2ST", 9, "middle", "bold")
-    d.text(203, 90, "LightGBM AUC", 8, "middle")
-    d.line([(234, 82), (279.5, 82)], NEUT)
-    d.text(257, 77, "AUC ≥ 0.7", 8, "middle")
-    # permutation test
-    d.rect(280, 61, 54, 42)
-    d.text(307, 77, "ASPT", 9, "middle", "bold")
-    d.text(307, 90, "History Null", 8, "middle")
-    d.line([(334, 82), (363.5, 82)], NEUT)
-    d.text(349, 77, '<tspan font-style="italic">p</tspan> ≤ <tspan font-style="italic">α</tspan>', 8, "middle")
-    # alarm, attribution and reset
+    d.ref(70, 40, 100, 34)
+    d.text(77, 54, "Reference " + Wr(9, BLUE), 9, weight="bold", fill=BLUE)
+    d.text(77, 66, "Reservoir, 500 Samples", 8)
+    d.cur(70, 90, 100, 34)
+    d.text(77, 104, "Current " + Wc(9, "white"), 9, weight="bold", fill="white")
+    d.text(77, 116, "200 Newest Samples", 8, fill="white")
+    d.line([(170, 57), (176, 57), (176, 74), (182.5, 74)], BLUE)
+    d.line([(170, 107), (176, 107), (176, 90), (182.5, 90)], GREEN)
+    # step 1: classifier two-sample test with the LightGBM classifier
+    d.text(212, 56, "Step 1", 8, "middle", fill=NEUT)
+    d.rect(183, 61, 58, 42)
+    d.text(212, 75, "C2ST", 9, "middle", "bold")
+    d.text(212, 87, "LightGBM", 8, "middle")
+    d.text(212, 97, "Classifier", 8, "middle")
+    d.line([(241, 82), (279.5, 82)], NEUT)
+    d.text(260, 77, "AUC ≥ 0.7", 8, "middle")
+    # step 2: permutation test whose null comes from the stream history
+    d.text(308, 56, "Step 2", 8, "middle", fill=NEUT)
+    d.rect(280, 61, 56, 42)
+    d.text(308, 75, "ASPT", 9, "middle", "bold")
+    d.text(308, 87, "Test with", 8, "middle")
+    d.text(308, 97, "History Null", 8, "middle")
+    d.line([(336, 82), (363.5, 82)], NEUT)
+    d.text(350, 77, '<tspan font-style="italic">p</tspan> ≤ <tspan font-style="italic">α</tspan>', 8, "middle")
+    # step 3: alarm, attribution and reset
+    d.text(382, 63, "Step 3", 8, "middle", fill=NEUT)
     d.alarm(364, 68, 46, 28)
     d.text(387, 86, "Alarm", 9, "middle", "bold", AMBER)
     d.line([(387, 96), (387, 105.5)], AMBER)
     d.rect(346, 106, 64, 30)
     d.text(378, 119, "TreeSHAP", 9, "middle", "bold")
     d.text(378, 130, "Feature Ranks", 8, "middle")
-    d.line([(387, 68), (387, 28), (116, 28), (116, 39.5)], AMBER, dash="3,2")
-    d.text(253, 24, "New Reference", 8, "middle", fill=AMBER)
+    d.line([(404, 68), (404, 28), (120, 28), (120, 39.5)], AMBER, dash="3,2")
+    d.text(260, 24, "New Reference", 8, "middle", fill=AMBER)
     d.save("overview")
 
 
@@ -242,25 +248,26 @@ def history_null():
 def roadmap():
     # one row per problem -> EADD component -> expected effect (no hypothesis labels, rulebook C5). Rows 1, 2
     # and 4 are limitations of D3; row 3 is the cost of the permutation test that EADD adds (D3 has none)
-    rows = [("Sliding Reference", "Reservoir Reference", "Higher Recall, Shorter Delay"),
+    rows = [("Sliding Reference " + Wr(8.5), "Reservoir Reference", "Higher Recall, Shorter Delay"),
             ("Fixed AUC Threshold", "History Null", "Fewer False Alarms"),
-            ("Permutation Test Cost", "ASPT", "Fewer Permutations"),
-            ("No Feature Attribution", "TreeSHAP Ranking", "Drifting Features Ranked")]
-    cw, gap = 128, (W - 3 * 128) / 2
-    xs = [0, cw + gap, 2 * (cw + gap)]
-    for_header = ["Problem", "Component of EADD", "Expected Effect"]
+            ("Cost of Statistical Testing", "ASPT", "Fewer Permutations"),
+            ("Drifting Features Unknown", "TreeSHAP Ranking", "Drifting Features Ranked")]
+    cws = [150, 112, 124]
+    gap = (W - sum(cws)) / 2
+    xs = [0, cws[0] + gap, cws[0] + cws[1] + 2 * gap]
+    for_header = ["Design Problem or Trade-off", "Component of EADD", "Expected Effect"]
     rh, top = 24, 30
     d = Drawing(top + 4 * rh + 2)
-    for x, t in zip(xs, for_header):
+    for x, t, cw in zip(xs, for_header, cws):
         header(d, x, t, cw)
     for i, (lim, comp, eff) in enumerate(rows):
         y = top + i * rh
-        d.rect(xs[0] + 0.5, y, cw - 1, 18, "#F2F2F2", NEUT)
-        d.text(xs[0] + cw / 2, y + 12.3, lim, 8.5, "middle")
-        d.rect(xs[1] + 0.5, y, cw - 1, 18, GTINT, GREEN)
-        d.text(xs[1] + cw / 2, y + 12.3, comp, 8.5, "middle", "bold", GREEN)
-        d.rect(xs[2] + 0.5, y, cw - 1, 18, "white", NEUT)
-        d.text(xs[2] + cw / 2, y + 12.3, eff, 8.5, "middle")
+        d.rect(xs[0] + 0.5, y, cws[0] - 1, 18, "#F2F2F2", NEUT)
+        d.text(xs[0] + cws[0] / 2, y + 12.3, lim, 8.5, "middle")
+        d.rect(xs[1] + 0.5, y, cws[1] - 1, 18, GTINT, GREEN)
+        d.text(xs[1] + cws[1] / 2, y + 12.3, comp, 8.5, "middle", "bold", GREEN)
+        d.rect(xs[2] + 0.5, y, cws[2] - 1, 18, "white", NEUT)
+        d.text(xs[2] + cws[2] / 2, y + 12.3, eff, 8.5, "middle")
         for x in (xs[1], xs[2]):
             d.line([(x - gap + 1, y + 9), (x - 1, y + 9)], NEUT)
     d.save("roadmap")
@@ -411,7 +418,8 @@ def eval_stages():
                                               "D3-LightGBM, D3"], "Test the Hypotheses"),
               ("Stage 4", "Online Comparison", ["34 Streams", "Seeds 3000 to 3002", "MMD-, LSDD- and",
                                                 "CVM-Online"], "Add Online Detectors")]
-    bw, gap, h = 100, 5.5, 110
+    gap, h = 12, 110
+    bw = (W - 1 - 3 * gap) / 4
     d = Drawing(h + 4)
     for k, (st, name, rows, purpose) in enumerate(stages):
         x = k * (bw + gap) + 0.5
@@ -425,7 +433,7 @@ def eval_stages():
         d.line([(x + 6, 87), (x + bw - 6, 87)], LIGHT, 0.6, head=False)
         d.text(x + bw / 2, 100, purpose, 8, "middle", fill=NEUT)
         if k:
-            d.line([(x - gap + 0.5, 57), (x - 0.5, 57)], NEUT)
+            d.line([(x - gap + 1, 57), (x - 1, 57)], TEXT, 1.2)
     d.save("eval_stages")
 
 
@@ -573,9 +581,9 @@ def treeshap():
             v = [0.9, 0.2, 0.75, 0.1, 0.15, 0.05][c] * (0.8 + 0.4 * ((r * 7 + c * 3) % 5) / 4)
             g = 255 - int(min(v, 1) * 150)
             d.rect(gx + c * cs, gy + r * cs, cs, cs, f"rgb({g},{g},{g})", "white", r=0, sw=0.6)
-    d.text(gx + 3 * cs, y - 4, "Features", 8, "middle", fill=NEUT)
-    d.e.append(f'<text x="{gx - 5}" y="{y + h - 18}" font-family="{FONT}" font-size="8" text-anchor="middle" '
-               f'transform="rotate(-90 {gx - 5} {y + h - 18})" fill="{NEUT}">Samples</text>')
+    d.text(gx + 3 * cs, y - 4, "Features " + I("j"), 8, "middle", fill=NEUT)
+    d.e.append(f'<text x="{gx - 5}" y="{y + h - 15}" font-family="{FONT}" font-size="8" text-anchor="middle" '
+               f'transform="rotate(-90 {gx - 5} {y + h - 15})" fill="{NEUT}">Samples <tspan font-style="italic">i</tspan></text>')
     d.text(gx + 3 * cs, y + h + 10, "SHAP Values " + I("φ") + '<tspan font-size="5.8" baseline-shift="-1.8">'
            + I("ij") + "</tspan>", 8, "middle", fill=NEUT)
     d.line([(gx + 6 * cs, y + h / 2), (191.5, y + h / 2)], NEUT)
@@ -587,31 +595,36 @@ def treeshap():
         by = y + 4 + k * 15
         d.text(342, by + 9, n, 8, "end")
         d.rect(346, by, v * 175, 10, GREEN if k < 2 else LIGHT, None, r=0)
-    d.text(380, y + h + 10, "Ranking", 8, "middle", fill=NEUT)
+    d.text(358, y + h + 10, "Ranking", 8, "middle", fill=NEUT)
     d.save("treeshap")
 
 
 # ---------------------------------------------------------------- matching of alarms (Section 3.9)
 def metric_match():
-    d = Drawing(118)
+    # one row of alarms above a sample axis; the axis carries only p and p + T, the alarms carry their outcome
+    d = Drawing(112)
     X = lambda s: 20 + (s - 2000) * 0.031  # samples -> pt
     T, p1, p2, end = 1500, 5000, 10000, 14000
-    yl = 64
+    ax, top = 90, 20
     for p, k in ((p1, "1"), (p2, "2")):
-        d.rect(X(p), 24, X(p + T) - X(p), 52, GTINT, None, r=0)
-        d.line([(X(p), 14), (X(p), 84)], TEXT, 1.0, "3,2", head=False)
-        d.text(X(p) - 3, 11, "Drift Point " + sub("p", k, 8), 8, "end")
-        d.text(X(p + T / 2) + 2, 36, "Tolerance " + I("T"), 8, "middle", fill=GREEN)
-    d.line([(X(2000), 84), (X(end), 84)], TEXT)
-    d.text(X(end), 108, "Samples", 8, "end", fill=NEUT)
-    for a, c, lab in ((3200, NEUT, "False Alarm"), (p1 + 450, AMBER, "Matched"), (7800, NEUT, "False Alarm")):
-        d.line([(X(a), 84), (X(a), yl - 4)], c, 1.6, head=False)
-        d.circle(X(a), yl - 6, 3, c)
-        d.text(X(a), 96, lab, 8, "middle", fill=AMBER if c == AMBER else TEXT)
-    d.line([(X(p1), yl + 10), (X(p1 + 450) - 1, yl + 10)], AMBER, 1.0)
-    d.text(X(p1 + 450), 107, "Delay " + I("a") + " − " + sub("p", "1", 8, AMBER), 8, "middle", fill=AMBER)
-    d.text(X(p2 + T / 2) + 2, yl - 2, "No Alarm", 8, "middle", weight="bold")
-    d.text(X(p2 + T / 2), 96, "Missed (Delay = " + I("T") + ")", 8, "middle")
+        d.rect(X(p), top, X(p + T) - X(p), ax - top, GTINT, None, r=0)
+        d.line([(X(p), top - 8), (X(p), ax)], TEXT, 1.0, "3,2", head=False)
+        d.text(X(p) - 3, top - 2, "Drift Point " + sub("p", k, 8), 8, "end")
+        d.text(X(p + T / 2), top + 11, "Tolerance " + I("T"), 8, "middle", fill=GREEN)
+        for s_, lab in ((p, sub("p", k, 8)), (p + T, sub("p", k, 8) + " + " + I("T"))):
+            d.line([(X(s_), ax), (X(s_), ax + 3)], TEXT, head=False)
+            d.text(X(s_), ax + 13, lab, 8, "middle", fill=NEUT)
+    d.line([(X(2000), ax), (X(end), ax)], TEXT)
+    d.text(X(end), ax + 13, "Samples", 8, "end", fill=NEUT)
+    a1 = p1 + 600
+    for a, c, lab in ((3200, NEUT, "False Alarm"), (a1, AMBER, "Matched"), (7800, NEUT, "False Alarm")):
+        d.line([(X(a), ax), (X(a), 58)], c, 1.6, head=False)
+        d.circle(X(a), 56, 3, c)
+        d.text(X(a), 47, lab, 8, "middle", "bold", c if c == AMBER else TEXT)
+    d.line([(X(p1), 76), (X(a1) - 1, 76)], AMBER, 1.0)
+    d.text(X(a1) + 4, 79, "Delay " + I("a") + " − " + sub("p", "1", 8, AMBER), 8, fill=AMBER)
+    d.text(X(p2 + T / 2), 52, "No Alarm", 8, "middle", "bold")
+    d.text(X(p2 + T / 2), 63, "Missed", 8, "middle")
     d.save("metric_match")
 
 

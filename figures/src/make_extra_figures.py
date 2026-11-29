@@ -251,49 +251,49 @@ def detector_trace(ds, seed=3000, group=None):
 
 
 def fig_slow_drift_proof():
-    panels = [("a", "Gradual", "SynthGradual", None), ("b", "Incremental", "SynthIncremental", None),
-              ("c", "Abrupt", "SynthAbrupt", None), ("d", r"AR(1), $\rho$ = 0.9, No Drift", "AR0.9", "autocorrelated")]
-    fig, axs = plt.subplots(2, 2, figsize=(W, 3.9), sharex=True, sharey=True)
-    for ax, (letter, title, ds, group) in zip(axs.flat, panels):
-        tr = detector_trace(ds, group=group)
-        if ds != "AR0.9":
-            for p in (5000, 10000, 15000):
-                if ds == "SynthAbrupt":
-                    ax.axvline(p, color=INK, ls="--", lw=0.8, zorder=1)
-                else:
-                    ax.axvspan(p, p + 1000, color="#F2F2F2", zorder=0)
+    # one row per drift pattern and the legend on the right (student, 29 Nov); the AR(1) panel was dropped because
+    # its AUC stays near 0.95 without drift, which belongs to H2 and is explained with Figure 2.x and Table 4.4
+    panels = [("a", "Gradual Drift", "SynthGradual"), ("b", "Incremental Drift", "SynthIncremental"),
+              ("c", "Abrupt Drift", "SynthAbrupt")]
+    D3C = "#7FA0E6"  # light Mahidol blue for D3-LightGBM's checks, so the two detectors differ in colour, not only in shade
+    fig, axs = plt.subplots(3, 1, figsize=(W, 5.0), sharex=True, sharey=True)
+    for ax, (letter, title, ds) in zip(axs, panels):
+        tr = detector_trace(ds)
+        for p in (5000, 10000, 15000):
+            if ds == "SynthAbrupt":
+                ax.axvline(p, color=INK, ls="--", lw=0.8, zorder=1)
+            else:
+                ax.axvspan(p, p + 1000, color="#F2F2F2", zorder=0)
         ax.axhline(0.70, color=GREY, ls=":", lw=0.8, zorder=1)
-        # break the EADD line at each reset: no check runs for 500 samples after an alarm
+        # break each line at a reset: no check runs for 500 samples after an alarm
         t, a = np.array(tr["eadd_t"], float), np.array(tr["eadd_auc"], float)
         gap = np.where(np.diff(t) > 100)[0] + 1
         td, ad = np.array(tr["d3_t"], float), np.array(tr["d3_auc"], float)
         gd = np.where(np.diff(td) > 100)[0] + 1
-        # a small marker at every check: each point is one test of the detector
-        ax.plot(np.insert(td, gd, np.nan), np.insert(ad, gd, np.nan), color=BLUE, ls="--", lw=0.8,
-                marker="s", ms=1.8, mfc="white", mew=0.5)
-        ax.plot(np.insert(t, gap, np.nan), np.insert(a, gap, np.nan), color=GREEN, lw=0.9, marker="o", ms=1.8, mew=0)
-        ax.plot(tr["d3_det"], [ad[list(td).index(d)] for d in tr["d3_det"]], ls="none", marker="s", ms=4.5,
-                mfc="white", mec=BLUE, mew=1, zorder=4)
-        ax.plot(tr["eadd_det"], [a[list(t).index(d)] for d in tr["eadd_det"]], ls="none", marker="o", ms=5,
+        ax.plot(np.insert(td, gd, np.nan), np.insert(ad, gd, np.nan), color=D3C, ls="--", lw=0.9, zorder=2)
+        ax.plot(np.insert(t, gap, np.nan), np.insert(a, gap, np.nan), color=GREEN, lw=1.0, zorder=3)
+        ax.plot(tr["d3_det"], [ad[list(td).index(d)] for d in tr["d3_det"]], ls="none", marker="s", ms=5.5,
+                mfc="white", mec=BLUE, mew=1.2, zorder=4)
+        ax.plot(tr["eadd_det"], [a[list(t).index(d)] for d in tr["eadd_det"]], ls="none", marker="o", ms=5.5,
                 color=GREEN, mec="white", mew=0.6, zorder=5)
+        ax.set_ylabel("C2ST AUC")
         panel(ax, letter, title)
     lo = min(min(l.get_ydata()[np.isfinite(l.get_ydata())].min() for l in ax.lines if len(l.get_ydata()) > 2)
-             for ax in axs.flat)
-    axs[0, 0].set_ylim(np.floor(lo * 20) / 20, 1.0)
-    axs[0, 0].set_xlim(0, 20000)
-    for ax in axs[1]:
-        ax.xaxis.set_major_formatter(SAMPLES)
-        ax.set_xlabel("Sample")
-    for ax in axs[:, 0]:
-        ax.set_ylabel("C2ST AUC")
+             for ax in axs)
+    axs[0].set_ylim(np.floor(lo * 20) / 20, 1.0)
+    axs[0].set_xlim(0, 20000)
+    axs[-1].xaxis.set_major_formatter(SAMPLES)
+    axs[-1].set_xlabel("Sample")
     from matplotlib.lines import Line2D
     from matplotlib.patches import Patch
-    handles = [Line2D([], [], color=GREEN, lw=1.1, marker="o", ms=5, mec="white", label="EADD Check, Alarm"),
-               Line2D([], [], color=BLUE, ls="--", lw=0.9, marker="s", ms=4.5, mfc="white", label="D3-LightGBM Check, Alarm"),
-               Line2D([], [], color=GREY, ls=":", lw=0.8, label=r"$\tau$ = 0.7"),
+    handles = [Line2D([], [], color=GREEN, lw=1.0, label="EADD AUC"),
+               Line2D([], [], ls="none", marker="o", ms=5.5, color=GREEN, mec="white", label="EADD Alarm"),
+               Line2D([], [], color=D3C, ls="--", lw=0.9, label="D3-LightGBM AUC"),
+               Line2D([], [], ls="none", marker="s", ms=5.5, mfc="white", mec=BLUE, mew=1.2, label="D3-LightGBM Alarm"),
+               Line2D([], [], color=GREY, ls=":", lw=0.8, label=r"Threshold $\tau$ = 0.7"),
                Line2D([], [], color=INK, ls="--", lw=0.8, label="Drift Point"),
                Patch(color="#F2F2F2", label="Transition")]
-    fig.legend(handles=handles, loc="outside upper center", ncol=5)
+    fig.legend(handles=handles, loc="outside right upper", ncol=1)
     save_outlined(fig, "fig_slow_drift_proof")
 
 
