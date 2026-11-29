@@ -87,7 +87,7 @@
 <polyline points="78.00,129.00 78.00,135.00" fill="none" stroke="#1A1A1A" stroke-width="1.0" stroke-linejoin="miter"/>
 <text x="78.00" y="144.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="middle" font-weight="normal" font-style="normal" fill="#595959">Last Alarm</text>
 <polyline points="298.80,129.00 298.80,135.00" fill="none" stroke="#1A1A1A" stroke-width="1.0" stroke-linejoin="miter"/>
-<text x="298.80" y="144.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="middle" font-weight="normal" font-style="italic" fill="#595959">d</text>
+<text x="298.80" y="144.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="middle" font-weight="normal" font-style="italic" fill="#595959">p</text>
 <polyline points="354.00,129.00 354.00,135.00" fill="none" stroke="#1A1A1A" stroke-width="1.0" stroke-linejoin="miter"/>
 <text x="354.00" y="144.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="middle" font-weight="normal" font-style="italic" fill="#595959">t</text>
 <text x="406.16" y="144.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="end" font-weight="normal" font-style="normal" fill="#595959">Time</text></svg>

@@ -187,7 +187,7 @@ def reference():
     for s in (dr, t):
         d.line([(X(s), 4), (X(s), 128.5)], TEXT, 0.8, "2,1.6", head=False)
     d.line([(X(0), 132), (X(end) + 8, 132)], TEXT)
-    for s, lab in ((0, "Last Alarm"), (dr, "d"), (t, "t")):
+    for s, lab in ((0, "Last Alarm"), (dr, "p"), (t, "t")):
         d.line([(X(s), 129), (X(s), 135)], TEXT, head=False)
         d.text(X(s), 144, lab, 8, "middle", style="italic" if len(lab) == 1 else "normal", fill=NEUT)
     d.text(X(end) + 8, 144, "Time", 8, "end", fill=NEUT)
@@ -443,7 +443,7 @@ def eval_stages():
     stages = [("Stage 1", "Exploratory Benchmark", ["38 Streams", "5 Seeds (42 to 442)", "EADD and D3 Variants",
                                                     "6 Benchmark Detectors"], "Explore Components"),
               ("Stage 2", "Replication", ["34 Streams", "Seeds 1000 to 1009", "and 2000 to 2009",
-                                          "EADD, D3-LightGBM, D3"], "Repeat on New Seeds"),
+                                          "EADD, D3-LightGBM, D3,", "6 Benchmark Detectors"], "Repeat on New Seeds"),
               ("Stage 3", "Main Evaluation", ["34 Streams", "Seeds 3000 to 3009", "EADD, EADD Full Test,",
                                               "D3-LightGBM, D3"], "Test the Hypotheses"),
               ("Stage 4", "Online Comparison", ["34 Streams", "Seeds 3000 to 3002", "MMD-, LSDD- and",
@@ -459,7 +459,7 @@ def eval_stages():
         d.text(x + bw / 2, 26, name, 8, "middle", "bold", GREEN if main else TEXT)
         d.line([(x + 6, 32), (x + bw - 6, 32)], LIGHT, 0.6, head=False)
         for i, r in enumerate(rows):
-            d.text(x + bw / 2, 44 + 11 * i, r, 8, "middle")
+            d.text(x + bw / 2, (42 + 10 * i) if len(rows) > 4 else (44 + 11 * i), r, 8, "middle")
         d.line([(x + 6, 87), (x + bw - 6, 87)], LIGHT, 0.6, head=False)
         d.text(x + bw / 2, 100, purpose, 8, "middle", fill=NEUT)
         if k:

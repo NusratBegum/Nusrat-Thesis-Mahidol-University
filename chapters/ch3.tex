@@ -117,13 +117,13 @@ A sliding reference moves forward directly behind $W_{\mathrm{cur}}$ and therefo
     \label{fig:reference}
 \end{figure}
 
-During a gradual drift that starts at $d$, the two references behave very differently. At the check at time $t$, the sliding reference of D3 covers only the samples just before $W_{\mathrm{cur}}$, which already belong mostly to the new distribution. The reservoir of EADD still holds samples from the whole period since the last alarm, most of them from before the drift, so the difference between the two windows grows as the drift proceeds. A sample enters the reservoir only when it leaves $W_{\mathrm{cur}}$, so that the two windows never share a sample.
+During a gradual drift that starts at $p$, the two references behave very differently. At the check at time $t$, the sliding reference of D3 covers only the samples just before $W_{\mathrm{cur}}$, which already belong mostly to the new distribution. The reservoir of EADD still holds samples from the whole period since the last alarm, most of them from before the drift, so the difference between the two windows grows as the drift proceeds. A sample enters the reservoir only when it leaves $W_{\mathrm{cur}}$, so that the two windows never share a sample.
 
 \subsection{LightGBM Classifier}
 \label{sec:eadd-classifier}
 The classifier is the part of EADD that learns how the two windows differ.
 
-LightGBM \citep{Ke2017} is a gradient boosting method \citep{Friedman2001}: it builds a sequence of small decision trees, and each new tree is fitted to the negative gradient of the loss, which measures the errors that the trees before it still make. The samples of $W_{\mathrm{ref}}$ receive label 0 and the samples of $W_{\mathrm{cur}}$ label 1, and the sum of the outputs of all trees gives, for each sample, a score that is turned into the probability that it belongs to the current window (Figure~\ref{fig:lightgbm}). LightGBM grows each tree leaf by leaf, always splitting the leaf that reduces the error most, and it bins feature values into histograms, which makes training fast \citep{Ke2017}.
+LightGBM \citep{Ke2017} is a gradient boosting method \citep{Friedman2001}: it builds a sequence of small decision trees, and each new tree is fitted to the negative gradient of the loss, which measures the errors that the trees before it still make. The samples of $W_{\mathrm{ref}}$ receive label 0 and the samples of $W_{\mathrm{cur}}$ label 1, and the sum of the outputs of all trees gives, for each sample, a score that is turned into the probability that it belongs to the current window (Figure~\ref{fig:lightgbm}). LightGBM grows each tree leaf by leaf, always splitting the leaf that reduces the error most \citep{Shi2007}, and it bins feature values into histograms, which makes training fast \citep{Ke2017}.
 
 \begin{figure}[!htbp]
     \centering
@@ -132,7 +132,7 @@ LightGBM \citep{Ke2017} is a gradient boosting method \citep{Friedman2001}: it b
     \label{fig:lightgbm}
 \end{figure}
 
-EADD uses 50 trees, learning rate 0.1, at most 31 leaves per tree, unrestricted depth and one thread. All other parameters keep the defaults of LightGBM 4.7.0, and the seed of the run is passed to every model (Appendix~\ref{app:implementation} lists the settings). These are the standard settings of the library, kept fixed for every dataset so that every check costs the same and no setting is tuned to the test data. Unlike the logistic regression of D3, which can only separate the windows by a linear boundary, a tree ensemble captures nonlinear boundaries, changes in variance and interactions between features. Each split compares one feature with a threshold, so the classifier is not affected by the scale of a feature and needs no feature scaling.
+EADD uses 50 trees, learning rate 0.1, at most 31 leaves per tree, unrestricted depth and one thread. All other parameters keep the defaults of LightGBM 4.7.0, and the seed of the run is passed to every model (Appendix~\ref{app:implementation} lists the settings). The library default is 100 trees, and EADD uses 50 to halve the cost of each check, and all other settings are the library defaults. The settings are kept fixed for every dataset so that every check costs the same and no setting is tuned to the test data. Unlike the logistic regression of D3, which can only separate the windows by a linear boundary, a tree ensemble captures nonlinear boundaries, changes in variance and interactions between features. Each split compares one feature with a threshold, so the classifier is not affected by the scale of a feature and needs no feature scaling.
 
 \subsection{Classifier Two-Sample Test}
 \label{sec:c2st}
@@ -152,7 +152,7 @@ A score on a sample that the classifier was trained on would overstate the separ
 \end{equation}
 the probability that a random current sample scores higher than a random reference sample \citep{HanleyMcNeil1982}. Under $H_0$ the AUC lies near 0.5, and higher values indicate that the distributions differ. Here ``adversarial'' refers to the classification between two data windows, not to adversarial attacks.
 
-D3 raises an alarm whenever the AUC reaches $\tau = 0.7$ \citep{Gozuacik2019}. A fixed cutoff does not control the Type~I error across sample sizes, classifiers or temporal dependence. EADD keeps $\tau = 0.7$ as a screening threshold, the value used by D3, so that permutations run only when the separation is clearly above chance and the two detectors share the same first step. A change too small to lift the AUC to 0.7 therefore cannot raise an alarm, but the study did not measure how small such a change is, because every shift was one standard deviation. A check with $\mathrm{AUC} \geq \tau$ goes on to the permutation test.
+D3 raises an alarm whenever the AUC reaches $\tau = 0.7$ \citep{Gozuacik2019}. A fixed cutoff does not control the Type~I error across sample sizes, classifiers or temporal dependence. EADD keeps $\tau = 0.7$ as a screening threshold, the value used by D3, so that permutations run only when the separation is clearly above chance and the two detectors share the same first step. The value was taken from D3 and was not tuned on any stream of this study. A change too small to lift the AUC to 0.7 therefore cannot raise an alarm, but the study did not measure how small such a change is, because every shift was one standard deviation. A check with $\mathrm{AUC} \geq \tau$ goes on to the permutation test.
 
 \subsection{History Null}
 \label{sec:history-null}
@@ -166,7 +166,7 @@ At $n = 200$ and $\rho = 0.9$, the standard deviation of the window mean is abou
 \begin{figure}[!htbp]
     \centering
     \includegraphics[width=\linewidth]{figures/diag_history_null.pdf}
-    \caption[The history null]{Construction of the history null distribution from earlier windows of the stream.}
+    \caption[The history null]{Construction of the history null distribution from earlier 200-sample windows of the stream, one starting every 10 samples within the newest 5,000 samples.}
     \label{fig:history-null}
 \end{figure}
 
@@ -202,7 +202,7 @@ An alarm is raised when $\mathrm{AUC} \geq \tau$ and ASPT rejects $H_0$ at $\alp
 
 \subsection{TreeSHAP Feature Ranking}
 \label{sec:treeshap}
-Following \citet{Maggio2021}, EADD explains each alarm with the classifier that separates the two windows.
+Following the approach described in a technical blog post by \citet{Maggio2021}, EADD explains each alarm with the classifier that separates the two windows.
 
 \begin{figure}[!htbp]
     \centering
@@ -437,6 +437,7 @@ INSECTS Incr.-Abrupt \citep{Souza2020} & Insect wingbeat sensor & 79,986 & 33 & 
 INSECTS Incr.-Reoccurring \citep{Souza2020} & Insect wingbeat sensor & 79,986 & 33 & -- & -- & \checkmark & -- \\
 \bottomrule
 \end{tabular*}
+\tablenote{Luxembourg has 1,901 rows in its source file. The loader drops the first row, so 1,900 samples are used.}
 \end{table}
 
 The real datasets range from 2 to 72 features and from 1,900 to 100,000 samples, and their features are measured values such as prices, weather readings, sensor signals and colour histograms of images (Table~\ref{tab:real-streams}). The INSECTS streams are balanced versions, in which every insect class appears equally often. Electricity keeps its date, day and period columns as features. In its original order the date rises steadily, so on the unannotated Electricity stream two windows far apart in time differ in this column.
@@ -525,7 +526,7 @@ Mean time to detection (MTD) & Mean of $a - p$ over all drift points, with a mis
 \cmidrule{1-4}
 Delay when detected & Mean of $a - p$ over the matched drift points only & With drift & Lower \\
 \cmidrule{1-4}
-False alarms per stream & Number of unmatched alarms & With drift & Lower \\
+False alarms per drift stream & Number of unmatched alarms & With drift & Lower \\
 \cmidrule{1-4}
 False alarms per $10^4$ samples & Number of alarms divided by the stream length, times $10^4$ & Without drift & Lower \\
 \cmidrule{1-4}
@@ -552,7 +553,7 @@ Each stream was run with ten seeds. Treating these runs as independent samples w
 For each hypothesis, the difference between EADD and its comparator is computed on every stream, a one-sided test checks the predicted direction of these differences, and Holm's method adjusts the $p$-values of the primary tests. Each extra test adds a chance of a significant result by luck alone, and Holm's method raises the $p$-values to keep that chance at 5\% over all the tests together. The paired comparisons use one-sided Wilcoxon signed-rank tests \citep{Wilcoxon1945} over the non-zero differences, because differences of stream means over 6 to 21 streams cannot be assumed to be normally distributed. With 6 or 7 streams, the smallest one-sided $p$-value this test can reach is $1/64$ or $1/128$, about 0.016 or 0.008, so such a test can pass only when EADD is better on all or almost all streams. Holm's step-down procedure \citep{Holm1979} controls the family-wise Type~I error at $\alpha = 0.05$ over the four primary comparisons of EADD with D3-LightGBM, the three parts of $H_1$ and $H_2$, and is less conservative than a Bonferroni correction. Comparisons with the original D3 are reported as secondary tests, with Holm's method applied to their own family of four. The non-inferiority part of $H_1$ subtracts the margin of 50 samples from every difference and tests whether the result is below zero.
 
 
-Each hypothesis has its own test and decision rule (Table~\ref{tab:test-plan}). In the MTD of $H_1$ on gradual and incremental drift, a missed drift counts as 1,500 samples. $H_3$ is a claim of equivalence, so it is tested with two one-sided tests (TOST) \citep{Schuirmann1987}: two one-sided Wilcoxon tests check that the difference lies above the lower margin and below the upper one, and the larger of their $p$-values decides. The margins are 0.05 for recall, 50 samples for MTD, 0.5 for false alarms per stream and 1.0 for false alarms per $10^4$ samples, and $H_3$ is supported only if all four tests reject at 0.05, so no further correction is needed. A one-sided Wilcoxon test compares the number of draws per test on the 22 of 29 streams on which at least one test ran. For the comparison with the online detectors, the Friedman test \citep{Friedman1937} and the Nemenyi critical difference at $\alpha = 0.05$ \citep{Demsar2006} compare the mean ranks of all detectors, and Holm's method adjusts the 12 pairwise comparisons of EADD with the online detectors.
+Each hypothesis has its own test and decision rule (Table~\ref{tab:test-plan}). In the MTD of $H_1$ on gradual and incremental drift, a missed drift counts as 1,500 samples. $H_3$ is a claim of equivalence, so it is tested with two one-sided tests (TOST) \citep{Schuirmann1987}: two one-sided Wilcoxon tests check that the difference lies above the lower margin and below the upper one, and the larger of their $p$-values decides. The margins are 0.05 for recall, 50 samples for MTD, 0.5 for false alarms per drift stream and 1.0 for false alarms per $10^4$ samples. The MTD margin is one check interval of 50 samples, the smallest delay difference the check schedule can produce. The recall margin is one drift point in 20, the margin of 0.5 is one extra false alarm on every second drift stream, and the margin of 1.0 per $10^4$ samples is two extra false alarms on a stream of 20,000 samples. $H_3$ is supported only if all four tests reject at 0.05, so no further correction is needed. A one-sided Wilcoxon test compares the number of draws per test on the 22 of 29 streams on which at least one test ran. For the comparison with the online detectors, the Friedman test \citep{Friedman1937} and the Nemenyi critical difference at $\alpha = 0.05$ \citep{Demsar2006} compare the mean ranks of all detectors, and Holm's method adjusts the 12 pairwise comparisons of EADD with the online detectors.
 
 \begin{table}[!htbp]
 \centering

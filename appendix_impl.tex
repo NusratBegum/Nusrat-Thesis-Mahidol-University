@@ -3,7 +3,7 @@
 This appendix lists the hyperparameters and settings of EADD used in the final test, so that the runs can be reproduced. The code, experiment logs and analysis scripts are available at \url{https://github.com/NusratBegum/unsupervised-concept-drift-detection}.
 
 \section{LightGBM Classifier}
-The window classifier uses LightGBM \citep{Ke2017} with the fixed standard tree configuration in Table~\ref{tab:lgbm-params} across all datasets rather than dataset-specific tuning, keeping per-check cost constant across EADD and D3-LightGBM. D3-LightGBM, the LightGBM variant of D3 used in the experiments, uses the exact same configuration. The default binary log-loss metric is not used, because no early stopping is applied. All parameters not listed in the table keep the defaults of LightGBM 4.7.0, and the seed of the run is passed to every model as its random state.
+The window classifier uses LightGBM \citep{Ke2017} with the fixed tree configuration in Table~\ref{tab:lgbm-params} across all datasets rather than dataset-specific tuning, keeping per-check cost constant across EADD and D3-LightGBM. D3-LightGBM, the LightGBM variant of D3 used in the experiments, uses the exact same configuration. The default binary log-loss metric is not used, because no early stopping is applied. All parameters not listed in the table keep the defaults of LightGBM 4.7.0, and the seed of the run is passed to every model as its random state.
 
 \begin{table}[!htbp]
 \centering
