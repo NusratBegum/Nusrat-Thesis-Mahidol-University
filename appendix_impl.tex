@@ -9,7 +9,7 @@ The window classifier uses LightGBM \citep{Ke2017} with the fixed standard tree 
 \centering
 \caption[LightGBM hyperparameters]{LightGBM hyperparameters of EADD and D3-LightGBM.}\label{tab:lgbm-params}
 \small
-\begin{tabular}{ll}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{4.4cm}>{\raggedright\arraybackslash}p{\dimexpr\linewidth-4.4cm-2\tabcolsep\relax}@{}}
 \toprule
 Parameter & Value \\
 \midrule
@@ -18,7 +18,7 @@ Number of trees & 50 \\
 Learning rate & 0.1 \\
 Maximum depth & $-1$ (no limit) \\
 Maximum leaves per tree & 31 \\
-Objective & binary classification \\
+Objective & Binary classification \\
 Threads & 1 \\
 \bottomrule
 \end{tabular}
@@ -31,11 +31,11 @@ In the main evaluation, D3 uses logistic regression with the liblinear solver, d
 \centering
 \caption[Benchmark detector settings]{Settings of the six benchmark detectors.}\label{tab:benchmark-settings}
 \small
-\begin{tabular}{ll}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{4.4cm}>{\raggedright\arraybackslash}p{\dimexpr\linewidth-4.4cm-2\tabcolsep\relax}@{}}
 \toprule
 Detector & Settings \\
 \midrule
-BNDM & depth 3, constant 1.0, threshold 0.5 \\
+BNDM & Depth 3, constant 1.0, threshold 0.5 \\
 CSDDM & 2 clusters, confidence 0.01, feature proportion 0.1 \\
 IBDD & 20 permutations, interval 50, 1 standard deviation \\
 OCDD & RBF kernel, $\nu = 0.5$, threshold 0.3 \\
@@ -55,14 +55,14 @@ Table~\ref{tab:eadd-settings} lists the remaining settings of EADD used in the m
 \centering
 \caption[Windowing, test and attribution settings]{Windowing, test and attribution settings of EADD in the main evaluation.}\label{tab:eadd-settings}
 \small
-\begin{tabular}{ll}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{4.4cm}>{\raggedright\arraybackslash}p{\dimexpr\linewidth-4.4cm-2\tabcolsep\relax}@{}}
 \toprule
 Setting & Value \\
 \midrule
 Reference window & 500 samples, reservoir sampling \\
 Current window & 200 newest samples \\
 Check interval & 50 samples, random start offset 0--49 \\
-After an alarm & next check after 500 samples \\
+After an alarm & Next check after 500 samples \\
 Alarm rule & $\mathrm{AUC} \geq 0.7$ and ASPT rejects at $\alpha = 0.05$ \\
 Null windows & 200 samples, one start every 10, newest 5,000 samples \\
 ASPT & $B_{\min} = 10$, at most 199 draws, cutoff $2\alpha/3$ \\
@@ -72,3 +72,31 @@ Feature attribution & TreeSHAP, mean absolute SHAP value \\
 \end{table}
 
 The reference is a uniform random sample of all samples since the last alarm, kept with Algorithm~R \citep{Vitter1985}, and a sample is offered to the reservoir only when it leaves the current window. After an alarm, the reference is replaced by the 200 samples of the current window and filled up to 500 with the next 300 samples, and the current window is then refilled, so the next check comes 500 samples after the alarm. The history of the permutation test restarts from the same 200 samples. The AUC is the out-of-fold AUC of stratified 5-fold cross-validation, and each null AUC compares an earlier window with the reference using the same cross-validation, with the windows drawn in random order. ASPT rejects early when none of the first $i$ draws reaches the observed AUC and $1/(i+1) \leq \alpha/3$, accepts early when, after at least $B_{\min}$ draws, more than a fraction $2\alpha$ of them reach it, and otherwise rejects when $p \leq 2\alpha/3$. TreeSHAP uses a LightGBM model with the settings of Table~\ref{tab:lgbm-params}, trained on $W_{\mathrm{ref}} \cup W_{\mathrm{cur}}$ after each alarm, and ranks the features by their normalised mean absolute SHAP value.
+
+\chapter{Additional Results} \label{app:results}
+
+Table~\ref{tab:e4-acc-streams} gives the accuracy lift per alarm of every detector on each of the nine unannotated streams of Section~\ref{sec:res-real-unannotated}, from which Table~\ref{tab:e4-acc} takes the mean.
+
+\begin{table}[H]
+\centering
+\caption[Accuracy lift per alarm on each unannotated stream]{Accuracy lift per alarm on each unannotated stream.}
+\label{tab:e4-acc-streams}
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l*{10}{d{2.2}}d{4.0}}
+\toprule
+Detector & \hd{Elec.} & \hd{Insects} & \hd{Lux.} & \hd{NOAA} & \hd{Outdoor} & \hd{Ozone} & \hd{Poker} & \hd{Power} & \hd{Rialto} & \hd{Mean} & \hd{Alarms} \\
+\midrule
+EADD & \best{2.2}{3.53} & 22.74 & -0.33 & 0.35 & 6.63 & 0.00 & \best{2.2}{0.25} & 0.02 & 0.26 & 3.72 & 216 \\
+D3-LightGBM & 0.24 & \best{2.2}{32.88} & -2.53 & 0.11 & 4.39 & -0.02 & 0.11 & 0.11 & 0.19 & 3.94 & 524 \\
+D3 & 0.25 & \best{2.2}{32.88} & -1.79 & 0.10 & 7.09 & -0.02 & 0.11 & 0.10 & 0.21 & \best{2.2}{4.32} & 499 \\
+BNDM & 0.47 & 7.54 & -1.90 & 0.22 & \best{2.2}{8.31} & 0.00 & 0.19 & 0.18 & \best{2.2}{0.29} & 1.70 & 268 \\
+CSDDM & 0.24 & 1.17 & -2.00 & 0.15 & 3.69 & 0.00 & 0.11 & 0.06 & 0.19 & 0.40 & 572 \\
+IBDD & 0.01 & 0.19 & -1.90 & 0.00 & 0.68 & 0.00 & 0.01 & 0.03 & 0.02 & -0.11 & 9{,}411 \\
+OCDD & 0.25 & 0.32 & -2.21 & 0.12 & 6.29 & 0.00 & 0.11 & 0.05 & 0.20 & 0.57 & 657 \\
+SPLL & 0.27 & 0.00 & -1.90 & \best{2.2}{2.41} & 3.69 & 0.00 & 0.14 & \best{2.2}{0.21} & 0.20 & 0.56 & 396 \\
+UDetect & 0.00 & 0.00 & \best{2.2}{0.00} & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0 \\
+\bottomrule
+\end{tabular*}
+\tablenote{Percentage points; higher is better; the best value of each stream is in bold. Elec.\ is Electricity, Lux.\ Luxembourg, Outdoor OutdoorObjects, Poker PokerHand and Power Powersupply.}
+\end{table}

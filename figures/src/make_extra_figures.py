@@ -142,7 +142,7 @@ def fig_autocorr_proof():
     panel(ax1, "b", "Null Distributions of the AUC")
     h0, l0 = ax0.get_legend_handles_labels()
     h1, l1 = ax1.get_legend_handles_labels()
-    fig.legend(h0 + h1, l0 + l1, loc="outside upper center", ncol=6, columnspacing=1.0, handlelength=1.4)
+    fig.legend(h0 + h1, l0 + l1, loc="outside right upper", ncol=1, handlelength=1.4)
 
     save_outlined(fig, "fig_autocorr_proof")
 
@@ -255,7 +255,7 @@ def fig_slow_drift_proof():
     # its AUC stays near 0.95 without drift, which belongs to H2 and is explained with Figure 2.x and Table 4.4
     panels = [("a", "Gradual Drift", "SynthGradual"), ("b", "Incremental Drift", "SynthIncremental"),
               ("c", "Abrupt Drift", "SynthAbrupt")]
-    D3C = "#7FA0E6"  # light Mahidol blue for D3-LightGBM's checks, so the two detectors differ in colour, not only in shade
+    D3C = BLUE  # design-system blue; the dashed line and square marker separate it from EADD without colour
     fig, axs = plt.subplots(3, 1, figsize=(W, 5.0), sharex=True, sharey=True)
     for ax, (letter, title, ds) in zip(axs, panels):
         tr = detector_trace(ds)
@@ -263,7 +263,7 @@ def fig_slow_drift_proof():
             if ds == "SynthAbrupt":
                 ax.axvline(p, color=INK, ls="--", lw=0.8, zorder=1)
             else:
-                ax.axvspan(p, p + 1000, color="#F2F2F2", zorder=0)
+                ax.axvspan(p, p + 1000, color="#DDDDDD", zorder=0)
         ax.axhline(0.70, color=GREY, ls=":", lw=0.8, zorder=1)
         # break each line at a reset: no check runs for 500 samples after an alarm
         t, a = np.array(tr["eadd_t"], float), np.array(tr["eadd_auc"], float)
@@ -292,7 +292,7 @@ def fig_slow_drift_proof():
                Line2D([], [], ls="none", marker="s", ms=5.5, mfc="white", mec=BLUE, mew=1.2, label="D3-LightGBM Alarm"),
                Line2D([], [], color=GREY, ls=":", lw=0.8, label=r"Threshold $\tau$ = 0.7"),
                Line2D([], [], color=INK, ls="--", lw=0.8, label="Drift Point"),
-               Patch(color="#F2F2F2", label="Transition")]
+               Patch(color="#DDDDDD", label="Transition")]
     fig.legend(handles=handles, loc="outside right upper", ncol=1)
     save_outlined(fig, "fig_slow_drift_proof")
 

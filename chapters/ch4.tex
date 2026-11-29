@@ -8,7 +8,7 @@ The exploratory benchmark ran the 20 drift streams with known drift points (seed
 
 \begin{table}[H]
 \centering
-\caption[Recall and MTD as components are added]{Recall by drift pattern and overall recall, MTD and false alarms as the components of EADD are added on the 20 benchmark drift streams, where higher recall and lower MTD and false alarms are better.}
+\caption[Recall and MTD as components are added]{Recall, MTD and false alarms as the components of EADD are added.}
 \label{tab:components}
 \small
 \setlength{\tabcolsep}{2.5pt}
@@ -19,14 +19,15 @@ The exploratory benchmark ran the 20 drift streams with known drift points (seed
 Detector & \hd{Abrupt} & \hd{Gradual} & \hd{Incremental} & \hd{Recurring} & \hd{Recall} & \hd{MTD} & \hd{False} \\
  & \hd{(8)} & \hd{(2)} & \hd{(8)} & \hd{(2)} & & & \hd{Alarms} \\
 \midrule
-D3 (logistic regression) & 0.98 & 0.00 & 0.72 & 1.00 & 0.78 & 415 & \best{1.2}{2.87} \\
-D3-LightGBM & 0.98 & 0.00 & 0.88 & 1.00 & 0.84 & 302 & 3.69 \\
+D3 (logistic regression) & 0.98 & 0.00 & 0.72 & \best{1.2}{1.00} & 0.78 & 415 & \best{1.2}{2.87} \\
+D3-LightGBM & 0.98 & 0.00 & 0.88 & \best{1.2}{1.00} & 0.84 & 302 & 3.69 \\
 \midrule
-EADD, sliding reference only & 0.98 & 0.00 & 0.88 & 1.00 & 0.84 & 299 & 3.72 \\
-EADD, reservoir added & 0.98 & 0.50 & \best{1.2}{1.00} & 1.00 & \best{1.2}{0.94} & \best{3.0}{230} & 4.44 \\
-EADD, all components & 0.98 & 0.50 & 0.98 & 0.80 & 0.91 & 251 & 3.39 \\
+EADD, sliding reference only & 0.98 & 0.00 & 0.88 & \best{1.2}{1.00} & 0.84 & 299 & 3.72 \\
+EADD, reservoir added & 0.98 & \best{1.2}{0.50} & \best{1.2}{1.00} & \best{1.2}{1.00} & \best{1.2}{0.94} & \best{3.0}{230} & 4.44 \\
+EADD, all components & 0.98 & \best{1.2}{0.50} & 0.98 & 0.80 & 0.91 & 251 & 3.39 \\
 \bottomrule
 \end{tabular*}
+\tablenote{The 20 drift streams of the exploratory benchmark; stream counts in brackets. Higher recall and lower MTD and false alarms are better; tied best values are all in bold.}
 \end{table}
 
 In the exploratory benchmark, the reservoir was the component associated with the change in detection. Adding it raised gradual recall from 0.00 to 0.50 and incremental recall from 0.88 to 1.00, and it cut the overall MTD from 299 to 230 samples (Table~\ref{tab:components}). This exploratory step is the only comparison in which the reservoir was the single change. In the main evaluation below, EADD and D3-LightGBM differ in both the reference and the decision rule, so their results do not isolate the reservoir. Adding the history null and ASPT then lowered false alarms from 4.44 to 3.39 per stream. It also lowered incremental recall to 0.98 and recurring recall to 0.80, and the overall MTD rose to 251 samples. Adding ASPT alone to EADD with a sliding reference left the mean recall at 0.84, the MTD at 299 samples and the false alarms at 3.72 per stream. Replacing logistic regression with LightGBM raised incremental recall from 0.72 to 0.88 and cut MTD from 415 to 302 samples, but neither D3 variant found the gradual drift.
@@ -55,7 +56,7 @@ Each line in Figure~\ref{fig:auc-traces} joins the AUC of one detector at succes
 
 \begin{table}[H]
 \centering
-\caption[Recall, MTD, delay and false alarms by drift pattern]{Recall, MTD, delay when detected and false alarms per stream by drift pattern in the main evaluation, where higher recall and lower MTD, delay and false alarms are better.}
+\caption[Recall, MTD, delay and false alarms by drift pattern]{Recall, MTD, delay and false alarms per stream by drift pattern.}
 \label{tab:h1}
 \small
 \setlength{\tabcolsep}{4pt}
@@ -64,8 +65,8 @@ Each line in Figure~\ref{fig:auc-traces} joins the AUC of one detector at succes
 Pattern & Detector & Streams & \hd{Recall} & \hd{MTD} & \hd{Delay} & \hd{False Alarms} \\
 \midrule
 Gradual & EADD & 7 & \best{1.2}{1.00} & \best{4.0}{582} & \best{3.0}{582} & 0.60 \\
- & D3-LightGBM & 7 & 0.20 & 1373 & 852 & 0.00 \\
- & D3 & 7 & 0.28 & 1297 & 780 & 0.00 \\
+ & D3-LightGBM & 7 & 0.20 & 1{,}373 & 852 & \best{1.2}{0.00} \\
+ & D3 & 7 & 0.28 & 1{,}297 & 780 & \best{1.2}{0.00} \\
 \midrule
 Incremental & EADD & 7 & \best{1.2}{1.00} & \best{4.0}{304} & 304 & \best{1.2}{2.34} \\
  & D3-LightGBM & 7 & 0.85 & 385 & \best{3.0}{193} & 4.81 \\
@@ -73,44 +74,44 @@ Incremental & EADD & 7 & \best{1.2}{1.00} & \best{4.0}{304} & 304 & \best{1.2}{2
 \midrule
 Gradual and & EADD & 14 & \best{1.2}{1.00} & \best{4.0}{443} & \best{3.0}{443} & 1.47 \\
 incremental & D3-LightGBM & 14 & 0.53 & 879 & 522 & 2.41 \\
- & D3 & 14 & 0.48 & 1008 & 598 & \best{1.2}{1.41} \\
+ & D3 & 14 & 0.48 & 1{,}008 & 598 & \best{1.2}{1.41} \\
 \midrule
 Abrupt & EADD & 7 & 1.00 & \best{4.0}{115} & \best{3.0}{115} & 0.00 \\
  & D3-LightGBM & 7 & 1.00 & 122 & 122 & 0.00 \\
  & D3 & 7 & 1.00 & 127 & 125 & 0.00 \\
 \bottomrule
 \end{tabular*}
+\tablenote{Main evaluation, seeds 3000 to 3009. Delay is the mean over detected drift points only. Higher recall and lower MTD, delay and false alarms are better; bold marks the best value in each pattern.}
 \end{table}
 
 EADD reached recall 1.00 on both gradual and incremental drift, against 0.53 for D3-LightGBM and 0.48 for D3, and it halved the MTD, from 879 and 1,008 samples to 443 samples (Table~\ref{tab:h1}). It also raised fewer false alarms than D3-LightGBM on these streams, 1.47 against 2.41 per stream. Gradual drift shows the largest gap: the two sliding detectors missed 72\% to 80\% of the drift points, whereas EADD found all of them with an MTD of 582 samples. D3 rounds to recall 1.00 on abrupt drift, from 0.995.
 
-Incremental drift is the one place where a baseline was faster when it did detect. D3-LightGBM detected the incremental drift points it found after 193 samples on average, against 304 for EADD (the Delay column of Table~\ref{tab:h1}). It missed 15\% of those drift points, however, so its MTD over all drift points, 385 samples, is still higher than the 304 samples of EADD. On abrupt drift, EADD and D3-LightGBM found all 210 drift points and D3 found 209, with an MTD between 115 and 127 samples and no false alarms.
+Incremental drift is the one place where a baseline was faster when it did detect. D3-LightGBM detected the incremental drift points it found after 193 samples on average, against 304 for EADD (the Delay column of Table~\ref{tab:h1}). It missed 15\% of those drift points, however, so its MTD over all drift points, 385 samples, is still higher than the 304 samples of EADD. Per stream, however, D3-LightGBM had the lower MTD on five of the six injected incremental streams. The lower incremental MTD of EADD comes from the synthetic incremental stream, which D3-LightGBM missed on every seed (713 against 1,500 samples), and from NOAAWeather (298 against 383 samples). Without the synthetic stream, the incremental MTD is 235 samples for EADD and 199 for D3-LightGBM. On abrupt drift, EADD and D3-LightGBM found all 210 drift points and D3 found 209, with an MTD between 115 and 127 samples and no false alarms.
 
 \begin{table}[H]
 \centering
-\caption[Statistical tests of $H_1$]{One-sided Wilcoxon signed-rank tests of $H_1$ over stream means with Holm-adjusted $p$-values, where higher recall and lower MTD are better.}
+\caption[Statistical tests of $H_1$]{One-sided Wilcoxon tests of $H_1$ with Holm-adjusted $p$-values.}
 \label{tab:h1-tests}
 \small
 \setlength{\tabcolsep}{3pt}
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llcrrrrr}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llcccccc}
 \toprule
  & & & & \multicolumn{2}{c}{D3-LightGBM (Primary)} & \multicolumn{2}{c}{D3 (Secondary)} \\
 \cmidrule(lr){5-6}\cmidrule(lr){7-8}
 Measure & Drift Type & Streams & EADD & Value & Holm $p$ & Value & Holm $p$ \\
 \midrule
 Recall & \begin{tabular}[t]{@{}l@{}}Gradual\\Incremental\end{tabular} & 14 & \textbf{1.00} & 0.53 & 0.015 & 0.48 & 0.005 \\
-\addlinespace
 MTD & \begin{tabular}[t]{@{}l@{}}Gradual\\Incremental\end{tabular} & 14 & \textbf{443} & 879 & 0.023 & 1,008 & $<$0.001 \\
-\addlinespace
 \begin{tabular}[t]{@{}l@{}}MTD, at most\\50 higher\end{tabular} & Abrupt & 7 & \textbf{115} & 122 & 0.023 & 127 & 0.016 \\
 \bottomrule
 \end{tabular*}
+\tablenote{Tests over stream means. Higher recall and lower MTD are better.}
 \end{table}
 
 \textbf{All three parts of {\boldmath$H_1$} are supported against the primary comparator D3-LightGBM} (Table~\ref{tab:h1-tests}). EADD had higher recall on gradual and incremental drift (Holm-adjusted $p = 0.015$) and lower MTD ($p = 0.023$), and on abrupt drift its MTD was not more than 50 samples higher ($p = 0.023$); in fact it was 7 samples lower. The same three comparisons with the original D3 also passed ($p = 0.005$, $p < 0.001$ and $p = 0.016$).
 
 \subsection{Replication on New Seeds}
-The replication stage was run earlier on seeds 1000 to 1009 with the same 21 drift streams, and it gave the same conclusions: recall 1.00 against 0.50 for D3-LightGBM on gradual and incremental drift (Holm-adjusted $p = 0.023$), MTD 442 against 890 samples ($p = 0.049$), and abrupt MTD 108 against 119 samples ($p = 0.023$). A repeat in which both detectors checked at exactly the same samples kept all three results significant ($p = 0.017$, $0.025$ and $0.017$). PokerHand and Rialto shift some features that are constant before the drift, which makes those drifts easy to see. Without these two datasets, the recall result stayed significant on the remaining 10 streams with gradual or incremental drift (1.00 against 0.45, Holm-adjusted $p = 0.047$). The MTD result (470 against 956 samples, $p = 0.063$) was no longer significant. The abrupt result (112 against 124 samples on 5 streams, $p = 0.063$) could not reach 0.05 here: with five streams, a one-sided Wilcoxon test cannot give a $p$-value below $1/32 \approx 0.031$, and Holm's correction doubled it.
+The replication stage was run earlier on seeds 1000 to 1009 with the same 21 drift streams, and it gave the same conclusions: recall 1.00 against 0.50 for D3-LightGBM on gradual and incremental drift (Holm-adjusted $p = 0.023$), MTD 442 against 890 samples ($p = 0.049$), and abrupt MTD 108 against 119 samples ($p = 0.023$). A repeat in which D3-LightGBM checked at the same samples as EADD, as in the main evaluation, kept all three results significant ($p = 0.017$, $0.025$ and $0.017$). PokerHand and Rialto shift some features that are constant before the drift, which makes those drifts easy to see. Without these two datasets, the recall result stayed significant on the remaining 10 streams with gradual or incremental drift (1.00 against 0.45, Holm-adjusted $p = 0.047$). The MTD result (470 against 956 samples, $p = 0.063$) was no longer significant. The abrupt result (112 against 124 samples on 5 streams, $p = 0.063$) could not reach 0.05 here: with five streams, a one-sided Wilcoxon test cannot give a $p$-value below $1/32 \approx 0.031$, and Holm's correction doubled it.
 
 \section{False Alarms on Autocorrelated Streams ($H_2$)}
 \label{sec:exp2}
@@ -118,7 +119,7 @@ On the six autocorrelated AR(1) streams without drift, every alarm is false. The
 
 \begin{table}[H]
 \centering
-\caption[False alarms on streams without drift]{False alarms per 10,000 samples on the autocorrelated AR(1) streams and the other streams without drift, where lower is better, with Holm-adjusted $p$-values of one-sided Wilcoxon signed-rank tests over the six autocorrelated streams.}
+\caption[False alarms on streams without drift]{False alarms per 10,000 samples on the streams without drift.}
 \label{tab:h2}
 \small
 \setlength{\tabcolsep}{5pt}
@@ -139,6 +140,7 @@ Mean of the 6 autocorrelated streams & \best{1.2}{5.59} & 19.50 & 18.53 & 6 of 6
 Mean of the 8 other streams & \best{1.2}{0.75} & 2.44 & 2.41 & \\
 \bottomrule
 \end{tabular*}
+\tablenote{Lower is better. Holm-adjusted $p$-values of one-sided Wilcoxon tests over the six autocorrelated streams.}
 \end{table}
 
 EADD raised 5.59 false alarms per 10,000 samples on these streams, against 19.50 for D3-LightGBM and 18.53 for D3. This is 71\% fewer than D3-LightGBM, and EADD had the fewest false alarms on every one of the six streams (Table~\ref{tab:h2}). D3-LightGBM alarmed at almost every possible point: after each alarm the next check comes 500 samples later, so 20 alarms per 10,000 samples is the most a detector can raise, and it raised 19.50. On the eight other streams without drift, EADD raised 0.75 false alarms per 10,000 samples against 2.44 and 2.41. In that group, none of the three detectors raised an alarm on the stable synthetic stream or on the five shuffled real streams. All of EADD's alarms came from the AR(1) stream with $\rho = 0.9$.
@@ -153,7 +155,7 @@ Two variants of EADD separate the effect of the reservoir from that of the histo
 \begin{figure}[H]
     \centering
     \includegraphics[width=\linewidth]{figures/fig_h2_source.pdf}
-    \caption[False alarms of EADD variants on autocorrelated streams]{False alarms per 10,000 samples on the autocorrelated streams without drift of EADD and of an EADD variant with a sliding reference and the history null, with the shared value of D3-LightGBM and the shuffling-null variant drawn as one line.}
+    \caption[False alarms of EADD variants on autocorrelated streams]{False alarms of two EADD variants and D3-LightGBM on the autocorrelated streams.}
     \label{fig:h2-source}
 \end{figure}
 
@@ -174,7 +176,7 @@ Each point in Figure~\ref{fig:aspt} is one drift stream. All points lie on or ve
 
 \begin{table}[H]
 \centering
-\caption[ASPT against the full permutation test]{Equivalence tests (TOST) of ASPT against the full permutation test and the mean null draws per test, where a $p$-value below 0.05 shows equivalence within the margin and fewer draws are better.}
+\caption[ASPT against the full permutation test]{Equivalence tests (TOST) of ASPT against the full permutation test.}
 \label{tab:h3}
 \small
 \setlength{\tabcolsep}{4pt}
@@ -190,6 +192,7 @@ False alarms per $10^4$ samples, no drift & 8 & 1.0 & 0.75 & 0.63 & 0.008 \\
 Null draws per test & 22 & & \textbf{51.9} & 162.6 & $<$0.001 \\
 \bottomrule
 \end{tabular*}
+\tablenote{A $p$-value below 0.05 shows equivalence within the margin; fewer null draws are better. Recall was the same under both tests on all 21 streams, so its $p$-value only reflects that every difference was zero.}
 \end{table}
 
 All four measures were equivalent within their margins ($p \leq 0.008$). ASPT cut the mean number of null draws per test from 162.6 to 51.9, a reduction of 68\% ($p < 0.001$), on the 22 streams where at least one test ran (Table~\ref{tab:h3}). Every test on abrupt drift stopped early at 59 draws. On seven of the eight streams without drift, neither version raised an alarm, so the equivalence of false alarms on these streams rests on the AR(1) stream with $\rho = 0.9$, where ASPT raised 6.0 and the full test 5.0 false alarms per $10^4$ samples. \textbf{{\boldmath$H_3$} is supported.}
@@ -198,16 +201,16 @@ The saving also shows in wall-clock time. The four INSECTS streams were run one 
 
 \section{TreeSHAP Feature Ranking ($H_4$)}
 \label{sec:exp4}
-At the first detection of each drift point, TreeSHAP ranked the shifted features above chance on all 21 drift streams. On the injected streams, about 30\% of the features, and at least one, were shifted by one standard deviation. The number $k$ of shifted features ranges from 1 on Powersupply (2 features) to 10 on the INSECTS base (33 features). The chance level $k/d$ is the share of shifted features. $\mathrm{Precision}@k$ is the share of the $k$ truly shifted features among the $k$ features that TreeSHAP ranks highest, so a value of 1 means that the top $k$ features are exactly the shifted ones.
+At the first detection of each drift point, TreeSHAP ranked the shifted features above chance on all 21 drift streams. On the injected streams, about 30\% of the features, and at least one, were shifted by one standard deviation. The number $k$ of shifted features ranges from 1 on Powersupply (2 features) to 10 on the INSECTS base (33 features). The chance level $k/d$ is the share of shifted features. Precision@$k$ is the share of the $k$ truly shifted features among the $k$ features that TreeSHAP ranks highest, so a value of 1 means that the top $k$ features are exactly the shifted ones.
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=\linewidth]{figures/fig_h4_precision.pdf}
-    \caption[TreeSHAP Precision@$k$ on each drift stream]{TreeSHAP $\mathrm{Precision}@k$ at the first detection of each drift point on the 21 drift streams, with the chance level $k/d$.}
+    \caption[TreeSHAP Precision@$k$ on each drift stream]{TreeSHAP Precision@$k$ at the first detection of each drift point on the 21 drift streams, with the chance level $k/d$.}
     \label{fig:h4}
 \end{figure}
 
-TreeSHAP reached a mean $\mathrm{Precision}@k$ of 0.75 against 0.31 by chance (one-sided Wilcoxon $p < 0.001$), and its top-ranked feature was a shifted one in 98.4\% of the first detections. \textbf{{\boldmath$H_4$} is supported.} The ranking was close to perfect on the synthetic streams (0.99 to 1.00), where the features are independent. It was lowest on Rialto (0.45 to 0.48 against a chance of 0.30), whose 27 features are the bins of one colour histogram and therefore depend on each other (Figure~\ref{fig:h4}). Without PokerHand and Rialto, the mean was 0.80 against 0.32, and the replication seeds gave the same 0.75 against 0.31.
+TreeSHAP reached a mean Precision@$k$ of 0.75 against 0.31 by chance (one-sided Wilcoxon $p < 0.001$), and its top-ranked feature was a shifted one in 98.4\% of the first detections. \textbf{{\boldmath$H_4$} is supported.} The ranking was close to perfect on the synthetic streams (0.99 to 1.00), where the features are independent. It was lowest on Rialto (0.45 to 0.48 against a chance of 0.30), whose 27 features are the bins of one colour histogram and therefore depend on each other (Figure~\ref{fig:h4}). Without PokerHand and Rialto, the mean was 0.80 against 0.32, and the replication seeds gave the same 0.75 against 0.31.
 
 \subsection{TreeSHAP Compared with Univariate Rankings}
 Two univariate rankings, which score each feature on its own, were computed on exactly the same alarm windows. The first is the two-sample KS statistic, the largest gap between the empirical distribution functions of the feature in the two windows. The second is the absolute standardised mean difference (SMD), the difference between the two window means divided by their pooled standard deviation.
@@ -215,7 +218,7 @@ Two univariate rankings, which score each feature on its own, were computed on e
 \begin{figure}[H]
     \centering
     \includegraphics[width=\linewidth]{figures/fig_h4_univariate.pdf}
-    \caption[TreeSHAP against KS and SMD rankings]{Mean $\mathrm{Precision}@k$ of TreeSHAP, SMD and KS by drift pattern.}
+    \caption[TreeSHAP against KS and SMD rankings]{Mean Precision@$k$ of TreeSHAP, SMD and KS by drift pattern.}
     \label{fig:h4-univariate}
 \end{figure}
 
@@ -223,20 +226,21 @@ KS stayed between 0.94 and 1.00 on every pattern, while TreeSHAP stayed between 
 
 \begin{table}[H]
 \centering
-\caption[TreeSHAP against univariate feature rankings]{Mean $\mathrm{Precision}@k$ of TreeSHAP and two univariate rankings on the 21 drift streams, where higher is better.}
+\caption[TreeSHAP against univariate feature rankings]{Mean Precision@$k$ of TreeSHAP and two univariate rankings.}
 \label{tab:h4-univariate}
 \small
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lcccccc}
 \toprule
  & & \multicolumn{3}{c}{Streams Compared with TreeSHAP} & \\
 \cmidrule(lr){3-5}
-Ranking & Mean $\mathrm{Precision}@k$ & Better & Equal & Worse & Holm $p$ \\
+Ranking & Mean Precision@$k$ & Better & Equal & Worse & Holm $p$ \\
 \midrule
 TreeSHAP & 0.75 & & & & \\
 KS statistic & \textbf{0.97} & 18 & 2 & 1 & $<$0.001 \\
 SMD & 0.89 & 15 & 2 & 4 & 0.010 \\
 \bottomrule
 \end{tabular*}
+\tablenote{The 21 drift streams; higher is better.}
 \end{table}
 
 On average, both univariate rankings were more accurate than TreeSHAP on these shifts (Holm-adjusted two-sided Wilcoxon $p < 0.001$ for KS and $p = 0.010$ for SMD; Table~\ref{tab:h4-univariate}). KS was better on 18 of the 21 streams, equal on 2 and worse on 1, whereas SMD was worse than TreeSHAP on 4 streams. Every injected shift moved the mean of single features, which is exactly what KS and SMD measure.
@@ -247,7 +251,7 @@ EADD was also compared with three online detectors from Alibi Detect \citep{Alib
 
 \begin{table}[H]
 \centering
-\caption[EADD against online detectors]{Recall, MTD and false alarms of EADD, the online detectors and the D3 detectors on seeds 3000 to 3002, where higher recall and lower MTD and false alarms are better.}
+\caption[EADD against online detectors]{EADD against the online detectors and the two D3 detectors.}
 \label{tab:newer}
 \small
 \setlength{\tabcolsep}{3pt}
@@ -259,14 +263,15 @@ EADD was also compared with three online detectors from Alibi Detect \citep{Alib
  & & & \hd{False} & & & \hd{False} & \hd{Other} & \\
 Detector & \hd{Recall} & \hd{MTD} & \hd{Alarms} & \hd{Recall} & \hd{MTD} & \hd{Alarms} & \hd{Streams} & \hd{AR(1)} \\
 \midrule
-EADD & 1.00 & 443 & 1.52 & 1.00 & 114 & 0.00 & \best{1.2}{0.75} & \best{2.2}{5.89} \\
-CVM-Online & 1.00 & \best{4.0}{224} & 9.88 & 0.97 & 78 & 7.67 & 7.13 & 18.00 \\
-LSDD-Online & 1.00 & 365 & 7.67 & 0.97 & \best{3.0}{66} & 6.24 & 6.82 & 19.06 \\
+EADD & \best{1.2}{1.00} & 443 & 1.52 & \best{1.2}{1.00} & 114 & \best{1.2}{0.00} & \best{1.2}{0.75} & \best{2.2}{5.89} \\
+CVM-Online & \best{1.2}{1.00} & \best{4.0}{224} & 9.88 & 0.97 & 78 & 7.67 & 7.13 & 18.00 \\
+LSDD-Online & \best{1.2}{1.00} & 365 & 7.67 & 0.97 & \best{3.0}{66} & 6.24 & 6.82 & 19.06 \\
 MMD-Online & 0.94 & 463 & 6.88 & 0.84 & 133 & 5.57 & 6.84 & 19.22 \\
-D3-LightGBM & 0.52 & 894 & 2.38 & 1.00 & 124 & 0.00 & 2.44 & 19.50 \\
-D3 & 0.43 & 1058 & \best{1.2}{1.26} & 1.00 & 129 & 0.00 & 2.40 & 18.61 \\
+D3-LightGBM & 0.52 & 894 & 2.38 & \best{1.2}{1.00} & 124 & \best{1.2}{0.00} & 2.44 & 19.50 \\
+D3 & 0.43 & 1{,}058 & \best{1.2}{1.26} & \best{1.2}{1.00} & 129 & \best{1.2}{0.00} & 2.40 & 18.61 \\
 \bottomrule
 \end{tabular*}
+\tablenote{Seeds 3000 to 3002. Higher recall and lower MTD and false alarms are better; tied best values are all in bold.}
 \end{table}
 
 CVM-Online and LSDD-Online were faster than EADD but raised many more false alarms (Table~\ref{tab:newer}). CVM-Online and LSDD-Online detected gradual and incremental drift after 224 and 365 samples, against 443 for EADD, and abrupt drift after 78 and 66 samples, against 114. In exchange, they raised 9.88 and 7.67 false alarms per stream with gradual or incremental drift, five to six and a half times the 1.52 of EADD. They also raised more than six false alarms per abrupt-drift stream, where EADD raised none. On the other streams without drift, they raised about nine times as many false alarms as EADD (6.82 to 7.13 against 0.75 per $10^4$ samples). On the autocorrelated streams, all three stayed near the ceiling of 20, against 5.89 for EADD. MMD-Online was slower than EADD and also had lower recall, 0.94 and 0.84. EADD was therefore slower than CVM-Online and LSDD-Online but reached the same or higher recall with far fewer false alarms.
@@ -274,7 +279,7 @@ CVM-Online and LSDD-Online were faster than EADD but raised many more false alar
 \begin{figure}[H]
     \centering
     \includegraphics[width=\linewidth]{figures/fig_newer_detectors.pdf}
-    \caption[MTD against false alarms for all detectors]{MTD against false alarms per stream of EADD, the online detectors and the D3 detectors on gradual and incremental drift and on abrupt drift.}
+    \caption[MTD against false alarms for all detectors]{MTD against false alarms per stream for EADD, the online detectors and the D3 detectors.}
     \label{fig:newer}
 \end{figure}
 
@@ -282,7 +287,7 @@ A good detector sits in the lower left corner of each panel of Figure~\ref{fig:n
 
 \begin{table}[H]
 \centering
-\caption[Friedman mean ranks of all detectors]{Friedman mean ranks of the six detectors over the 21 drift streams on seeds 3000 to 3002, where rank 1 is best.}
+\caption[Friedman mean ranks of all detectors]{Friedman mean ranks of the six detectors over the 21 drift streams.}
 \label{tab:friedman}
 \small
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}ld{1.2}d{1.2}d{1.2}}
@@ -297,6 +302,7 @@ D3-LightGBM & 4.17 & 4.43 & 2.26 \\
 D3 & 4.29 & 5.00 & \best{1.2}{1.81} \\
 \bottomrule
 \end{tabular*}
+\tablenote{Seeds 3000 to 3002; rank 1 is best.}
 \end{table}
 
 Each detector is ranked from 1 (best) to 6 on every stream, and the ranks are averaged. EADD had the best mean rank in recall (2.83). Its false-alarm rank (2.19) was better than those of all three online detectors (4.57 to 5.14) by more than the Nemenyi critical difference of 1.65, the smallest gap in mean rank that counts as significant (Table~\ref{tab:friedman}). The Friedman test gave $p \leq 0.001$ on every measure. CVM-Online had the best rank in MTD. With only three seeds, none of the 12 pairwise Wilcoxon comparisons between EADD and the online detectors stayed significant after Holm's correction (smallest Holm-adjusted $p = 0.19$).
@@ -311,7 +317,7 @@ The four INSECTS streams record the same insect sensor while the temperature cha
 
 \begin{table}[H]
 \centering
-\caption[Results on the annotated INSECTS streams]{Recall, MTD and false alarms per stream on the four annotated INSECTS streams in the exploratory benchmark, where higher recall and lower MTD and false alarms are better.}
+\caption[Results on the annotated INSECTS streams]{Recall, MTD and false alarms per stream on the annotated INSECTS streams.}
 \label{tab:insects}
 \small
 \setlength{\tabcolsep}{2.8pt}
@@ -328,37 +334,39 @@ Incremental-abrupt & 0.80 & 212 & 18.8 & 1.00 & \best{3.0}{95} & 13.4 & 1.00 & 9
 Incremental-reoccurring & 0.60 & 309 & 20.2 & 1.00 & \best{3.0}{246} & 14.2 & 1.00 & 272 & \best{2.1}{13.4} \\
 \bottomrule
 \end{tabular*}
+\tablenote{Exploratory benchmark. Higher recall and lower MTD and false alarms are better.}
 \end{table}
 
 On INSECTS Abrupt, which is stable between its changes, EADD found slightly more drift points than both baselines (0.84 against 0.80) with the same 6.0 false alarms (Table~\ref{tab:insects}). No detector found the single documented point of INSECTS Gradual. On the two streams whose data keep changing between the documented points, EADD did worse: its recall was 0.80 and 0.60 against 1.00, and it raised 18.8 and 20.2 false alarms against 10.4 to 14.2. A likely reason is that its reservoir keeps old samples, so the continuing change triggers alarms between the documented points, which are scored as false even if the data did change.
 
 \subsection{Unannotated Streams}
+\label{sec:res-real-unannotated}
 On the nine unannotated streams, the drift points are unknown, so each detector was scored through a Hoeffding tree that is tested and then trained on each sample and reset at every alarm. Following \citet{Lukats2024}, the score is the accuracy lift per alarm: the accuracy of this tree minus the accuracy of a tree trained only on the first 1,000 samples, divided by the number of alarms. A higher value means that each alarm brought more accuracy, and a detector without alarms scores zero.
 
 \begin{table}[H]
 \centering
-\caption[Accuracy lift per alarm on the unannotated streams]{Accuracy lift per alarm (percentage points, higher is better) of a Hoeffding tree reset at every alarm, with the best value of each stream in bold, and alarms per seed summed over the nine unannotated streams.}
+\caption[Accuracy lift per alarm on the unannotated streams]{Accuracy lift per alarm on the nine unannotated streams.}
 \label{tab:e4-acc}
 \small
-\setlength{\tabcolsep}{1.5pt}
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l*{10}{d{2.2}}d{4.0}}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}ld{1.2}d{4.0}}
 \toprule
-Detector & \hd{Elec.} & \hd{Insects} & \hd{Lux.} & \hd{NOAA} & \hd{Outdoor} & \hd{Ozone} & \hd{Poker} & \hd{Power} & \hd{Rialto} & \hd{Mean} & \hd{Alarms} \\
+Detector & \hd{Mean Lift per Alarm (Points)} & \hd{Alarms} \\
 \midrule
-EADD & \best{2.2}{3.53} & 22.74 & -0.33 & 0.35 & 6.63 & 0.00 & \best{2.2}{0.25} & 0.02 & 0.26 & 3.72 & 216 \\
-D3-LightGBM & 0.24 & \best{2.2}{32.88} & -2.53 & 0.11 & 4.39 & -0.02 & 0.11 & 0.11 & 0.19 & 3.94 & 524 \\
-D3 & 0.25 & \best{2.2}{32.88} & -1.79 & 0.10 & 7.09 & -0.02 & 0.11 & 0.10 & 0.21 & \best{2.2}{4.32} & 499 \\
-BNDM & 0.47 & 7.54 & -1.90 & 0.22 & \best{2.2}{8.31} & 0.00 & 0.19 & 0.18 & \best{2.2}{0.29} & 1.70 & 268 \\
-CSDDM & 0.24 & 1.17 & -2.00 & 0.15 & 3.69 & 0.00 & 0.11 & 0.06 & 0.19 & 0.40 & 572 \\
-IBDD & 0.01 & 0.19 & -1.90 & 0.00 & 0.68 & 0.00 & 0.01 & 0.03 & 0.02 & -0.11 & 9{,}411 \\
-OCDD & 0.25 & 0.32 & -2.21 & 0.12 & 6.29 & 0.00 & 0.11 & 0.05 & 0.20 & 0.57 & 657 \\
-SPLL & 0.27 & 0.00 & -1.90 & \best{2.2}{2.41} & 3.69 & 0.00 & 0.14 & \best{2.2}{0.21} & 0.20 & 0.56 & 396 \\
-UDetect & 0.00 & 0.00 & \best{2.2}{0.00} & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0 \\
+EADD & 3.72 & 216 \\
+D3-LightGBM & 3.94 & 524 \\
+D3 & \best{1.2}{4.32} & 499 \\
+BNDM & 1.70 & 268 \\
+CSDDM & 0.40 & 572 \\
+IBDD & -0.11 & 9{,}411 \\
+OCDD & 0.57 & 657 \\
+SPLL & 0.56 & 396 \\
+UDetect & 0.00 & 0 \\
 \bottomrule
 \end{tabular*}
+\tablenote{Lift per alarm in percentage points of accuracy; higher is better. Alarms are summed over the nine streams, per seed. Table~\ref{tab:e4-acc-streams} in Appendix~\ref{app:results} gives every stream.}
 \end{table}
 
-EADD gained 3.72 percentage points of accuracy per alarm on average, against 3.94 for D3-LightGBM and 4.32 for D3, while it raised less than half as many alarms, 216 against 524 and 499 (Table~\ref{tab:e4-acc}). The means depend mostly on INSECTS Incremental, where both D3 variants raised a single alarm and gained 32.88 points with it. EADD had the highest lift on Electricity (3.53 against at most 0.47) and on PokerHand. On Luxembourg every alarm lowered the accuracy, because the tree trained on the first 1,000 samples was already more accurate than a tree that is reset. IBDD raised 9,411 alarms for a mean lift of $-0.11$, so its many resets did not pay off, and UDetect raised none. This measure favours detectors with few alarms, as \citet{Lukats2024} note, and the accuracy of a reset classifier still says little about whether an alarm marks a real change.
+EADD gained 3.72 percentage points of accuracy per alarm on average, against 3.94 for D3-LightGBM and 4.32 for D3, while it raised less than half as many alarms, 216 against 524 and 499 (Table~\ref{tab:e4-acc}). The means depend mostly on INSECTS Incremental (Table~\ref{tab:e4-acc-streams}), where both D3 variants raised a single alarm and gained 32.88 points with it. EADD had the highest lift on Electricity (3.53 against at most 0.47) and on PokerHand. On Luxembourg every alarm lowered the accuracy, because the tree trained on the first 1,000 samples was already more accurate than a tree that is reset. IBDD raised 9,411 alarms for a mean lift of $-0.11$, so its many resets did not pay off, and UDetect raised none. This measure favours detectors with few alarms, as \citet{Lukats2024} note, and the accuracy of a reset classifier still says little about whether an alarm marks a real change.
 
 \section{Summary of Results}
 \label{sec:res-summary}
@@ -366,11 +374,11 @@ EADD gained 3.72 percentage points of accuracy per alarm on average, against 3.9
 
 \begin{table}[H]
 \centering
-\caption[Summary of all hypothesis tests]{Summary of the hypothesis tests of the main evaluation and the further checks, with the better value of each row in bold.}
+\caption[Summary of all hypothesis tests]{Summary of all hypothesis tests and further checks.}
 \label{tab:tests}
 \small
 \setlength{\tabcolsep}{3.5pt}
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{2.4cm}rrl}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l>{\raggedright\arraybackslash}p{5.6cm}>{\raggedright\arraybackslash}p{2.5cm}rrl}
 \toprule
  & Measure & Compared With & EADD & Other & $p$ \\
 \midrule
@@ -381,16 +389,16 @@ $H_2$ & False alarms per $10^4$, AR(1) & D3-LightGBM & \textbf{5.59} & 19.50 & 0
 $H_2$ & False alarms per $10^4$, AR(1) & D3 & \textbf{5.59} & 18.53 & 0.016 \\
 $H_3$ & Four measures within margins & Full test & within & &  $\leq$0.008 \\
 $H_3$ & Null draws per test & Full test & \textbf{52} & 163 & $<$0.001 \\
-$H_4$ & $\mathrm{Precision}@k$ & Chance & \textbf{0.75} & 0.31 & $<$0.001 \\
+$H_4$ & Precision@$k$ & Chance & \textbf{0.75} & 0.31 & $<$0.001 \\
 \midrule
-\multicolumn{6}{l}{Further checks} \\
-\midrule
+\multicolumn{6}{l}{\textit{Further Checks}} \\
 $H_2$ & False alarms per $10^4$, AR(1), history null with sliding reference & Shuffling null & \textbf{4.15} & 19.50 & 0.016 \\
 $H_3$ & Seconds per run, INSECTS & Full test & \textbf{322} & 569 & 0.004 \\
-$H_4$ & $\mathrm{Precision}@k$ & KS ranking & 0.75 & \textbf{0.97} & $<$0.001 \\
-$H_4$ & $\mathrm{Precision}@k$ & SMD ranking & 0.75 & \textbf{0.89} & 0.010 \\
+$H_4$ & Precision@$k$ & KS ranking & 0.75 & \textbf{0.97} & $<$0.001 \\
+$H_4$ & Precision@$k$ & SMD ranking & 0.75 & \textbf{0.89} & 0.010 \\
 \bottomrule
 \end{tabular*}
+\tablenote{Bold marks the better value of each row.}
 \end{table}
 
 EADD's clearest gains are on gradual and incremental drift and on autocorrelated streams. It doubled recall on gradual and incremental drift (1.00 against 0.53) and halved the MTD (443 against 879 samples). It cut false alarms on autocorrelated streams by 71\% (5.59 against 19.50 per $10^4$ samples), while its abrupt MTD stayed within the 50-sample margin of D3-LightGBM. ASPT kept these results with 68\% fewer null draws. In Table~\ref{tab:tests}, bold marks the better value of each row. Every hypothesis test met its decision rule, but the rules differ: the abrupt row shows that EADD was not more than 50 samples slower, and the first $H_3$ row shows that ASPT stayed within the equivalence margins of the full test, not that it was better or made the same decisions. In the further check of the history null, 4.15 belongs to the EADD variant with a sliding reference. The univariate KS and SMD rankings were more accurate than TreeSHAP on these marginal shifts.

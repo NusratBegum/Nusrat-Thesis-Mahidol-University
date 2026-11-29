@@ -67,12 +67,12 @@ Four limitations qualify the results. Table~\ref{tab:limitations} lists each one
 Limitation & Evidence & Affected Result \\
 \midrule
 History null only approximate & Earlier windows overlap and are not exactly exchangeable with the current window; only 31 null windows after an alarm & False alarm rate of EADD ($H_2$) \\
-\addlinespace
-Advantage limited to some drift & Abrupt MTD 115 against 122 (non-inferior, not better); incremental delay 235 against 193 on shared points; more false alarms on two INSECTS streams & Where EADD should be used ($H_1$) \\
-\addlinespace
+\cmidrule{1-3}
+Advantage limited to some drift & Abrupt MTD 115 against 122 (non-inferior, not better); incremental delay 235 against 193 on shared points; higher MTD than D3-LightGBM on 5 of 6 injected incremental streams; more false alarms on two INSECTS streams & Where EADD should be used ($H_1$) \\
+\cmidrule{1-3}
 Data and shift types & Same generators and datasets on new seeds; shifts of $+1$ SD in 30\% of features; no univariate, image or text streams & How far the results generalise \\
-\addlinespace
-Ranking scored only on known shifts & $\mathrm{Precision}@k$ needs known shifted features (synthetic and injected streams); scored only at detected alarms and on mean shifts of single features; cannot separate a shifted feature from a correlated one & Value of TreeSHAP on real data ($H_4$) \\
+\cmidrule{1-3}
+Ranking scored only on known shifts & Precision@$k$ needs known shifted features (synthetic and injected streams); scored only at detected alarms and on mean shifts of single features; cannot separate a shifted feature from a correlated one & Value of TreeSHAP on real data ($H_4$) \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -83,4 +83,4 @@ The second limitation is the scope of the advantage. On abrupt drift, EADD was a
 
 The third limitation is the range of data and shifts. The fresh seeds of the main evaluation drew new streams from the same generators and the same six real datasets, not from new domains. Every shift moved about 30\% of the features by one standard deviation, so smaller shifts, shifts in different directions and shifts in the dependence between features alone were not measured. Every stream was tabular and multivariate, with 2 to 72 numerical features. EADD was not evaluated on univariate streams, where its classifier would have only one feature to work with, or on raw images, text or other unstructured data, which would need learned features first. Image data entered the study only as colour histograms, in Rialto and OutdoorObjects. The online detectors ran on three seeds at one expected run time. Finally, the reference of EADD is the stream's own history since the last alarm, so the study did not test how EADD would compare production data with the training data of a deployed model.
 
-The fourth limitation concerns the ranking. $\mathrm{Precision}@k$ can be computed only where the shifted features are known, that is, on the synthetic and injected streams. Even there, it was scored only at detected alarms, so it says nothing about drift points that EADD missed, and only on shifts of the mean of single features. It also cannot tell a shifted feature from an unshifted feature that is correlated with it. On the real streams, the TreeSHAP ranking is a lead for an analyst, but its accuracy there could not be measured without benchmarks that annotate which features drift.
+The fourth limitation concerns the ranking. Precision@$k$ can be computed only where the shifted features are known, that is, on the synthetic and injected streams. Even there, it was scored only at detected alarms, so it says nothing about drift points that EADD missed, and only on shifts of the mean of single features. It also cannot tell a shifted feature from an unshifted feature that is correlated with it. On the real streams, the TreeSHAP ranking is a lead for an analyst, but its accuracy there could not be measured without benchmarks that annotate which features drift.

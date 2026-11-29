@@ -66,10 +66,13 @@
 \newcolumntype{B}[1]{>{\boldmath\tab@digits\DC@{.}{.}{#1}}c<{\DC@end}}
 % Every table float takes its digits (and the thousands comma) from Times as
 % well, in all cells and in the caption.
-\AtBeginEnvironment{table}{\tab@digits\mathcode`\,=\numexpr"6000+\symtabdigits*"100+`\,\relax}
+\AtBeginEnvironment{table}{\tab@digits\mathcode`\,=\numexpr"6000+\symtabdigits*"100+`\,\relax
+  \renewcommand{\arraystretch}{1.2}}% one row spacing in every table, wrapped or not
 \makeatother
 \newcommand{\best}[2]{\multicolumn{1}{B{#1}}{#2}}
 \newcommand{\hd}[1]{\multicolumn{1}{c}{#1}}
+% A short line under a table: how to read it (which direction is better), so the caption stays a title.
+\newcommand{\tablenote}[1]{\par\smallskip{\footnotesize\raggedright #1\par}}
 
 % Approved title change (Graduate Studies Division, Nov 2026): all capitals except technical terms,
 % so MLOps keeps its casing on the cover, approval pages and abstract.
@@ -98,6 +101,7 @@
 
 \appendix
 \input{appendix_impl}
+\clearpage % ship the last appendix page before \biography clears the Appendix running head
 
 \biography
 % \ps@headings sets \topskip to 0pt, so the \clearpage at the end of the document

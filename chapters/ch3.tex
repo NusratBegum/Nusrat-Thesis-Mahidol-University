@@ -191,7 +191,7 @@ ASPT has three rules, drawn for $\alpha = 0.05$ in Figure~\ref{fig:aspt-rules}, 
     \item Early accept: if $c_i / i > 2\alpha$ after at least $B_{\min} = 10$ draws, stop and do not reject $H_0$.
     \item Final decision: otherwise draw all $B \leq 199$ windows and reject $H_0$ if $(c+1)/(B+1) \leq 2\alpha/3$.
 \end{itemize}
-Under exchangeability, this split of $\alpha$ kept the simulated Type~I error at 0.031, against 0.059 when the full $\alpha$ is used at both the early and the final stage. When only 31 null windows exist directly after an alarm, $1/32 \approx 0.031 \leq 2\alpha/3$, so a drift can be detected from the first check after an alarm.
+Splitting $\alpha$ in this way keeps the two chances to reject, early and final, within $\alpha$ together, instead of spending the full $\alpha$ twice. When only 31 null windows exist directly after an alarm, $1/32 \approx 0.031 \leq 2\alpha/3$, so a drift can be detected from the first check after an alarm.
 
 \subsection{Alarm and Re-Test}
 \label{sec:reset}
@@ -293,33 +293,33 @@ EADD was compared with 11 baseline detectors and with its own variant without se
 Detector & Reference & Mechanism & Key Settings & Used In \\
 \midrule
 D3-LightGBM & D3 with the classifier of EADD & C2ST, sliding reference & LightGBM, $\tau = 0.7$ & All stages \\
-\addlinespace[2pt]
+\cmidrule{1-5}
 D3 & \citet{Gozuacik2019} & C2ST, sliding reference & Logistic regression, $\tau = 0.7$ & All stages \\
-\addlinespace[2pt]
+\cmidrule{1-5}
 EADD, full test & This thesis & EADD without sequential stopping & Up to 199 draws & Main evaluation \\
 \midrule
 MMD-Online & \citet{CobbSequential2022} & Online kernel two-sample test & $W_{\mathrm{cur}}$ 50, $W_{\mathrm{ref}}$ 500 & Online comparison \\
-\addlinespace[2pt]
+\cmidrule{1-5}
 LSDD-Online & \citet{CobbSequential2022} & Online density-difference test & $W_{\mathrm{cur}}$ 50, $W_{\mathrm{ref}}$ 500 & Online comparison \\
-\addlinespace[2pt]
+\cmidrule{1-5}
 CVM-Online & \citet{RossAdams2012} & Online Cram\'{e}r--von Mises test & $W_{\mathrm{cur}}$ 50, $W_{\mathrm{ref}}$ 500 & Online comparison \\
 \midrule
 BNDM & \citet{BNDM2020} & P\'{o}lya tree test & Depth 3 & Benchmark \\
-\addlinespace[2pt]
+\cmidrule{1-5}
 CSDDM & \citet{CSDDM2021} & Clustering after PCA & 2 clusters & Benchmark \\
-\addlinespace[2pt]
+\cmidrule{1-5}
 IBDD & \citet{IBDD2021} & Image similarity of windows & 20 permutations & Benchmark \\
-\addlinespace[2pt]
+\cmidrule{1-5}
 OCDD & \citet{OCDD2021} & One-class SVM outlier share & $\nu = 0.5$ & Benchmark \\
-\addlinespace[2pt]
+\cmidrule{1-5}
 SPLL & \citet{SPLL2013} & Cluster log-likelihood & 2 clusters & Benchmark \\
-\addlinespace[2pt]
+\cmidrule{1-5}
 UDetect & \citet{Bashir2017} & Control charts on window spread & 25 windows & Benchmark \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-The comparators fall into three groups, separated by rules in Table~\ref{tab:baselines}. The first group contains the C2ST detectors closest to EADD: D3 \citep{Gozuacik2019}, which trains logistic regression on a 500-sample sliding reference and raises an alarm at $\mathrm{AUC} \geq 0.7$ without a significance test, D3-LightGBM, which replaces logistic regression with the LightGBM classifier of EADD, and the variant of EADD that draws all null windows without stopping early, which is the reference for $H_3$. The second group contains three online detectors from Alibi Detect \citep{AlibiDetect}, which calibrate their thresholds by simulation for an expected run time (ERT) of 2,500 samples without drift, using 25,000 bootstrap draws (100,000 for CVM-Online) and a 50-sample test window, and restart with a new 500-sample reference after each alarm. The third group contains the six unsupervised detectors of the benchmark of \citet{Lukats2024}, run with their published settings and 500-sample references in the exploratory benchmark. For BNDM, a vectorised computation over all features gave the same statistics as the original per-feature code in tests and scaled to $d = 33$ features. Appendix~\ref{app:implementation} lists the remaining settings.
+The comparators fall into three groups, separated by rules in Table~\ref{tab:baselines}. The first group contains the C2ST detectors closest to EADD: D3 \citep{Gozuacik2019}, which trains logistic regression on a 500-sample sliding reference and raises an alarm at $\mathrm{AUC} \geq 0.7$ without a significance test, D3-LightGBM, which replaces logistic regression with the LightGBM classifier of EADD, and the variant of EADD that draws all null windows without stopping early, which is the reference for $H_3$. D3 runs here with the windows and the check interval of EADD instead of its original settings, so that the three C2ST detectors see the same samples; these window sizes lie within the range that \citet{Gozuacik2019} tested. With its original settings D3 raised far more false alarms: 48 per drift stream on gradual and incremental drift in the replication stage, against 1.4 for EADD. The second group contains three online detectors from Alibi Detect \citep{AlibiDetect}, which calibrate their thresholds by simulation for an expected run time (ERT) of 2,500 samples without drift, using 25,000 bootstrap draws (100,000 for CVM-Online) and a 50-sample test window, and restart with a new 500-sample reference after each alarm. The third group contains the six unsupervised detectors of the benchmark of \citet{Lukats2024}, run with their published settings and 500-sample references in the exploratory benchmark. For BNDM, a vectorised computation over all features gave the same statistics as the original per-feature code in tests and scaled to $d = 33$ features. Appendix~\ref{app:implementation} lists the remaining settings.
 
 \section{Primary Comparators}
 \label{sec:setup}
@@ -377,22 +377,16 @@ A stream group is a set of streams that are built in the same way and evaluated 
 \toprule
 Group & Streams & Samples & $d$ & Drifts & Main & Benchmark \\
 \midrule
-\multicolumn{7}{l}{Drift at known points} \\
-\midrule
+\multicolumn{7}{l}{\textit{Drift at Known Points}} \\
 Synthetic drift & Abrupt\newline Gradual\newline Incremental\newline Recurring (benchmark) & 20,000 & 10 & 3 & \checkmark{} (3) & \checkmark \\
-\addlinespace[3pt]
 Injected drift & Abrupt\newline Gradual (main only)\newline Incremental\newline on 6 real bases & 18,159--20,000 & 2--33 & 3 & \checkmark{} (18) & \checkmark \\
-\addlinespace[3pt]
 Annotated drift & 4 INSECTS streams & 24,150--79,986 & 33 & 1--5 & -- & \checkmark \\
 \midrule
-\multicolumn{7}{l}{No drift} \\
-\midrule
+\multicolumn{7}{l}{\textit{No Drift}} \\
 General no drift & 1 stable synthetic\newline 5 shuffled real\newline 2 AR(1) & 18,159--20,000 & 2--33 & 0 & \checkmark{} (8) & \checkmark \\
-\addlinespace[3pt]
 Autocorrelated & 6 AR(1)\newline $\rho$ from 0.80 to 0.97 & 20,000 & 10 & 0 & \checkmark{} (6) & -- \\
 \midrule
-\multicolumn{7}{l}{Drift unknown} \\
-\midrule
+\multicolumn{7}{l}{\textit{Drift Unknown}} \\
 Unannotated & 9 real streams & 1,900--100,000 & 2--72 & Unknown & -- & \checkmark \\
 \bottomrule
 \end{tabular}
@@ -407,38 +401,40 @@ The thirteen real datasets differ in domain, length and number of features, and 
 \caption[Real-world datasets]{Real-world datasets, their features and their roles in the evaluation.}
 \label{tab:real-streams}
 \small
-\setlength{\tabcolsep}{2.5pt}
-\begin{tabular}{>{\raggedright\arraybackslash}p{3.1cm}>{\raggedright\arraybackslash}p{2.4cm}rrcccc}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}p{2.3cm}rcccccc}
 \toprule
+ & & & & \multicolumn{4}{c}{Role in the Evaluation} \\
+\cmidrule(l){5-8}
 Dataset & Feature Content & Samples & $d$ & Injected & Shuffled & Annotated & Unannotated \\
 \midrule
 Electricity \citep{Harries1999} & Energy prices\newline Demand & 45,312 & 8 & \checkmark & \checkmark & -- & \checkmark \\
-\addlinespace[2pt]
+\cmidrule{1-8}
 NOAAWeather \citep{Lukats2024} & Daily weather & 18,159 & 8 & \checkmark & \checkmark & -- & \checkmark \\
-\addlinespace[2pt]
+\cmidrule{1-8}
 PokerHand \citep{Lukats2024} & Coded playing cards & 100,000 & 10 & \checkmark & \checkmark & -- & \checkmark \\
-\addlinespace[2pt]
+\cmidrule{1-8}
 Powersupply \citep{Lukats2024} & Power grid supply & 29,928 & 2 & \checkmark & \checkmark & -- & \checkmark \\
-\addlinespace[2pt]
+\cmidrule{1-8}
 Rialto\-Bridge\-Timelapse \citep{Lukats2024} & Image colour histograms & 82,250 & 27 & \checkmark & \checkmark & -- & \checkmark \\
-\addlinespace[2pt]
+\cmidrule{1-8}
 OutdoorObjects \citep{Lukats2024} & Image colour histograms & 4,000 & 21 & -- & \checkmark & -- & \checkmark \\
-\addlinespace[2pt]
+\cmidrule{1-8}
 Luxembourg \citep{Souza2020} & Survey answers & 1,900 & 31 & -- & -- & -- & \checkmark \\
-\addlinespace[2pt]
+\cmidrule{1-8}
 Ozone \citep{Souza2020} & Air quality\newline Weather & 2,534 & 72 & -- & -- & -- & \checkmark \\
-\addlinespace
+\cmidrule{1-8}
 INSECTS Incremental \citep{Souza2020} & Insect wingbeat sensor & 57,018 & 33 & \checkmark & -- & -- & \checkmark \\
-\addlinespace[2pt]
+\cmidrule{1-8}
 INSECTS Abrupt \citep{Souza2020} & Insect wingbeat sensor & 52,848 & 33 & -- & \checkmark & \checkmark & -- \\
-\addlinespace[2pt]
+\cmidrule{1-8}
 INSECTS Gradual \citep{Souza2020} & Insect wingbeat sensor & 24,150 & 33 & -- & -- & \checkmark & -- \\
-\addlinespace[2pt]
+\cmidrule{1-8}
 INSECTS Incr.-Abrupt \citep{Souza2020} & Insect wingbeat sensor & 79,986 & 33 & -- & -- & \checkmark & -- \\
-\addlinespace[2pt]
+\cmidrule{1-8}
 INSECTS Incr.-Reoccurring \citep{Souza2020} & Insect wingbeat sensor & 79,986 & 33 & -- & -- & \checkmark & -- \\
 \bottomrule
-\end{tabular}
+\end{tabular*}
 \end{table}
 
 The real datasets range from 2 to 72 features and from 1,900 to 100,000 samples, and their features are measured values such as prices, weather readings, sensor signals and colour histograms of images (Table~\ref{tab:real-streams}). The INSECTS streams are balanced versions, in which every insect class appears equally often. Electricity keeps its date, day and period columns as features. In its original order the date rises steadily, so on the unannotated Electricity stream two windows far apart in time differ in this column.
@@ -448,13 +444,14 @@ Each stream has 20,000 samples of 10 independent standard Gaussian features, and
 
 \begin{table}[H]
 \centering
-\caption[Drift schedule of the synthetic streams]{Mean of the three shifted features, in standard deviations, in each part of a synthetic stream.}
+\caption[Drift schedule of the synthetic streams]{Mean of the shifted features in each part of a synthetic stream.}
 \label{tab:synthetic}
 \small
-\setlength{\tabcolsep}{3pt}
-\begin{tabular}{>{\raggedright\arraybackslash}p{2.2cm}*{4}{>{\centering\arraybackslash}p{1.8cm}}>{\raggedright\arraybackslash}p{3.6cm}}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lcccc>{\raggedright\arraybackslash}p{2.8cm}}
 \toprule
-Pattern & Samples\newline 0 to 4,999 & Samples\newline 5,000 to 9,999 & Samples\newline 10,000 to 14,999 & Samples\newline 15,000 to 19,999 & Change at Each Drift Point \\
+ & \multicolumn{4}{c}{Samples} & \\
+\cmidrule(lr){2-5}
+Pattern & 0--4,999 & 5,000--9,999 & 10,000--14,999 & 15,000--19,999 & Change at Each Drift Point \\
 \midrule
 Stable & 0 & 0 & 0 & 0 & None \\
 Abrupt & 0 & 1 & 2 & 3 & At once \\
@@ -462,7 +459,8 @@ Gradual & 0 & 1 & 2 & 3 & Mixed over 1,000 samples \\
 Incremental & 0 & 1 & 2 & 3 & Linear over 1,000 samples \\
 Recurring & 0 & 1 & 0 & 1 & At once \\
 \bottomrule
-\end{tabular}
+\end{tabular*}
+\tablenote{Means in standard deviations of the three shifted features; the other seven features keep mean 0.}
 \end{table}
 
 \subsection{Injected Streams}
@@ -511,7 +509,7 @@ An alarm at time $a$ matches drift point $p$ if $p \leq a \leq p + T$, with tole
 
 \begin{table}[H]
 \centering
-\caption[Evaluation measures]{Evaluation measures, the streams on which they are computed and the better direction.}
+\caption[Evaluation measures]{Evaluation measures, the streams they use and the better direction.}
 \label{tab:metrics}
 \small
 \setlength{\tabcolsep}{4pt}
@@ -520,23 +518,23 @@ An alarm at time $a$ matches drift point $p$ if $p \leq a \leq p + T$, with tole
 Measure & Definition & Streams & Better \\
 \midrule
 Recall & Fraction of drift points matched by an alarm & With drift & Higher \\
-\addlinespace[2pt]
+\cmidrule{1-4}
 Mean time to detection (MTD) & Mean of $a - p$ over all drift points, with a missed drift point counted as $T$ & With drift & Lower \\
-\addlinespace[2pt]
+\cmidrule{1-4}
 Delay when detected & Mean of $a - p$ over the matched drift points only & With drift & Lower \\
-\addlinespace[2pt]
+\cmidrule{1-4}
 False alarms per stream & Number of unmatched alarms & With drift & Lower \\
-\addlinespace[2pt]
+\cmidrule{1-4}
 False alarms per $10^4$ samples & Number of alarms divided by the stream length, times $10^4$ & Without drift & Lower \\
-\addlinespace[2pt]
+\cmidrule{1-4}
 Precision@$k$ & Fraction of the $k$ shifted features among the top $k$ of the TreeSHAP ranking; chance is $k/d$ & Synthetic, injected & Higher \\
-\addlinespace[2pt]
+\cmidrule{1-4}
 Top-1 rate & Fraction of detections whose highest ranked feature was shifted & Synthetic, injected & Higher \\
-\addlinespace[2pt]
+\cmidrule{1-4}
 Draws per test & Number of null draws in one permutation test & With a test & Lower \\
-\addlinespace[2pt]
+\cmidrule{1-4}
 Runtime & Wall-clock seconds per run & INSECTS & Lower \\
-\addlinespace[2pt]
+\cmidrule{1-4}
 Accuracy lift per alarm & Accuracy of a Hoeffding tree reset at every alarm minus that of a tree trained only on the first 1,000 samples, divided by the number of alarms & Unannotated & Higher \\
 \bottomrule
 \end{tabular}
@@ -565,15 +563,12 @@ Each hypothesis has its own test and decision rule (Table~\ref{tab:test-plan}). 
 Hyp. & Comparison & Streams & Measure & Test & Supported If \\
 \midrule
 $H_1$ & EADD vs\newline D3-LightGBM & 14 gradual\newline or incremental & Recall & Wilcoxon, Holm & EADD higher \\
-\addlinespace[3pt]
  & & 14 gradual\newline or incremental & MTD & Wilcoxon, Holm & EADD lower \\
-\addlinespace[3pt]
  & & 7 abrupt & MTD & Non-inferiority, Holm & At most 50 samples higher \\
 \midrule
 $H_2$ & EADD vs\newline D3-LightGBM\newline and D3 & 6 autocorrelated & False alarms\newline per $10^4$ & Wilcoxon, Holm & EADD lower \\
 \midrule
 $H_3$ & ASPT vs\newline full test & 21 drift\newline 8 no drift & Recall, MTD,\newline false alarms & TOST & Within all four margins \\
-\addlinespace[3pt]
  & & 22 with tests & Draws per test & Wilcoxon & ASPT lower \\
 \midrule
 $H_4$ & TreeSHAP vs chance & 21 drift & Precision@$k$ & Wilcoxon & Above $k/d$ \\
