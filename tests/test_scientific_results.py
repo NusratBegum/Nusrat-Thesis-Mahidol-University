@@ -39,7 +39,7 @@ def table_rows(label):
             row = re.sub(r"\\(?:midrule|addlinespace|quad)\b", "", row)
             row = re.sub(r"\\best\{[^}]+\}\{([^}]+)\}", r"\1", row)
             row = re.sub(r"\\textbf\{([^}]+)\}", r"\1", row)
-            row = re.sub(r"(?<=\d),(?=\d{3})", "", row).replace("$<$", "{<}")
+            row = re.sub(r"(?<=\d)(?:,|\{,\})(?=\d{3})", "", row).replace("$<$", "{<}")
             rows.append([cell.strip() for cell in row.split("&")])
     return rows
 
@@ -79,42 +79,31 @@ class ScientificResults(unittest.TestCase):
                 self.check_numbers(cells, expected)
 
     def test_primary_and_secondary_families(self):
+        # The validity table was removed at the advisor's request (29 Nov 2026), so only H1 and H2 are checked here.
         results = read_csv(FINAL / "results.csv")
-        endpoints = {"H1a": "recall", "H1b": "MTD", "H1c": "abrupt", "H2": "false alarms"}
-        rows = table_rows("h1-tests") + table_rows("h2-tests")
-        self.assertEqual(len(rows), 4)
-        for endpoint, term in endpoints.items():
-            row, = [r for r in rows if term.lower() in r[0].lower() and
-                    (endpoint != "H1b" or "abrupt" not in r[0].lower())]
+        source = (THESIS / "chapters/ch4.tex").read_text()
+        number = r"(?:\$<\$)?\d[\d,]*(?:\.\d+)?"
+        h1 = source.split(r"\label{tab:h1-tests}", 1)[1].split(r"\bottomrule", 1)[0].split(r"\midrule", 1)[1]
+        lines = [l for l in h1.splitlines() if "&" in l]
+        self.assertEqual(len(lines), 3)
+        for endpoint, line in zip(("H1a", "H1b", "H1c"), lines):
+            tail = line.split(r"\end{tabular}")[-1] if endpoint != "H1c" else line.split("Abrupt", 1)[1]
+            cells = [c.replace(",", "").replace("$<$", "{<}") for c in re.findall(number, re.sub(r"\\textbf\{([^}]+)\}", r"\1", tail))]
             primary, = [r for r in results if r["hypothesis"].split()[0] == endpoint and r["role"] == "primary"]
             secondary, = [r for r in results if r["hypothesis"].split()[0] == endpoint and r["role"] == "secondary"]
             self.assertEqual((primary["against"], secondary["against"]), ("D3-LightGBM", "D3"))
-            self.check_numbers(row[1:], [float(primary[k]) for k in ("n", "eadd", "other", "p_holm")]
-                               + [float(secondary[k]) for k in ("other", "p_holm")])
-
-    def test_validity_thresholds(self):
-        draws = defaultdict(dict)
-        for record in records("pvalues"):
-            group = draws[record["source"], record["config"]]
-            self.assertNotIn(record["rep"], group)
-            group[record["rep"]] = record["p"]
-        bounds = {(r["source"], r["config"]): float(r["upper95"])
-                  for r in read_csv(FINAL / "h2a.csv")}
-        sources = {"Gaussian, independent": "iid", "Shuffled Electricity": "real_elec",
-                   "Shuffled PokerHand": "real_poker", "AR(1), $\\rho = 0.3$": "ar0.3", "AR(1), $\\rho = 0.5$": "ar0.5"}
-        seen = []
-        source = None
-        for label, state, *cells in table_rows("validity"):
-            if label:
-                source = sources[label]
-            key = (source, {"Steady state": "history10", "After an alarm": "warm31"}[state])
-            seen.append(key)
-            values = draws[key].values()
-            self.assertEqual(len(values), 1000)
-            self.check_numbers(cells, [mean(p <= 0.05 for p in values), bounds[key],
-                                       mean(p <= 2 * 0.05 / 3 for p in values)])
-        self.assertCountEqual(seen, bounds)
-        self.assertEqual(sum(bound <= 0.075 for bound in bounds.values()), 7)
+            with self.subTest(endpoint=endpoint):
+                self.check_numbers(cells, [float(primary[k]) for k in ("n", "eadd", "other", "p_holm")]
+                                   + [float(secondary[k]) for k in ("other", "p_holm")])
+        h2 = source.split(r"\label{tab:h2}", 1)[1].split(r"\bottomrule", 1)[0]
+        mean_row, = [l for l in h2.splitlines() if l.startswith("Mean of the 6")]
+        p_row, = [l for l in h2.splitlines() if "Holm-adjusted" in l]
+        means = re.findall(r"\d+\.\d+", re.sub(r"\\best\{[^}]+\}", "", mean_row))[:3]
+        ps = re.findall(r"\d+\.\d+", p_row)
+        primary, = [r for r in results if r["hypothesis"].split()[0] == "H2" and r["role"] == "primary"]
+        secondary, = [r for r in results if r["hypothesis"].split()[0] == "H2" and r["role"] == "secondary"]
+        self.check_numbers(means + ps, [float(primary["eadd"]), float(primary["other"]), float(secondary["other"]),
+                                        float(primary["p_holm"]), float(secondary["p_holm"])])
 
     def test_online_comparison_uses_matched_seeds(self):
         estimates = {(r["variant"], r["group"]): r for r in read_csv(FINAL / "online_per_type.csv")}
