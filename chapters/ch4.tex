@@ -345,6 +345,8 @@ On INSECTS Abrupt, which is stable between its changes, EADD found slightly more
 \label{sec:res-real-unannotated}
 On the nine unannotated streams, the drift points are unknown, so each detector was scored through a Hoeffding tree that is tested and then trained on each sample and reset at every alarm. Following \citet{Lukats2024}, the score is the accuracy lift per alarm: the accuracy of this tree minus the accuracy of a tree trained only on the first 1,000 samples, divided by the number of alarms. The lift combines the gain from training continuously with the effect of the resets, so it does not isolate the value of a single alarm.
 
+\enlargethispage{\baselineskip}EADD gained 3.72 percentage points of accuracy per alarm on average, against 3.94 for D3-LightGBM and 4.32 for D3, while it raised less than half as many alarms, 216 against 524 and 499 (Table~\ref{tab:e4-acc}). The means depend mostly on INSECTS Incremental (Table~\ref{tab:e4-acc-streams}), where both D3 variants raised a single alarm and gained 32.88 points with it. EADD had the highest lift on Electricity (3.53 against at most 0.47) and on PokerHand. On Luxembourg every alarm lowered the accuracy, because the tree trained on the first 1,000 samples was already more accurate than a tree that is reset. IBDD raised 9,411 alarms for a mean lift of $-0.11$, so its many resets did not pay off, and UDetect raised none. This measure favours detectors with few alarms, as \citet{Lukats2024} note, and the accuracy of a reset classifier still says little about whether an alarm marks a real change.
+
 \begin{table}[!htbp]
 \centering
 \caption[Accuracy lift per alarm on the unannotated streams]{Accuracy lift per alarm on the nine unannotated streams.}
@@ -367,8 +369,6 @@ UDetect & 0.00 & 0 \\
 \end{tabular*}
 \tablenote{Lift per alarm in percentage points of accuracy; higher is better. Alarms are the mean per seed, summed over the nine streams. Table~\ref{tab:e4-acc-streams} in Appendix~\ref{app:results} gives every stream.}
 \end{table}
-
-EADD gained 3.72 percentage points of accuracy per alarm on average, against 3.94 for D3-LightGBM and 4.32 for D3, while it raised less than half as many alarms, 216 against 524 and 499 (Table~\ref{tab:e4-acc}). The means depend mostly on INSECTS Incremental (Table~\ref{tab:e4-acc-streams}), where both D3 variants raised a single alarm and gained 32.88 points with it. EADD had the highest lift on Electricity (3.53 against at most 0.47) and on PokerHand. On Luxembourg every alarm lowered the accuracy, because the tree trained on the first 1,000 samples was already more accurate than a tree that is reset. IBDD raised 9,411 alarms for a mean lift of $-0.11$, so its many resets did not pay off, and UDetect raised none. This measure favours detectors with few alarms, as \citet{Lukats2024} note, and the accuracy of a reset classifier still says little about whether an alarm marks a real change.
 
 \section{Summary of Results}
 \label{sec:res-summary}

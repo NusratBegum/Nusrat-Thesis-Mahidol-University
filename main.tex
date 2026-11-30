@@ -26,6 +26,9 @@
 
 \usepackage{booktabs}
 \usepackage{float}
+% No float may move past the start of the next section or subsection.
+\usepackage[section]{placeins}
+\AtBeginDocument{\pretocmd{\subsection}{\FloatBarrier}{}{}}
 % Floats go where they fit (top or bottom of a page) so no page keeps a large white gap.
 \renewcommand{\topfraction}{0.9}
 \renewcommand{\bottomfraction}{0.8}

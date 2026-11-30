@@ -14,6 +14,7 @@ main.pdf: main.tex preamble.tex thesis.tex chapters/*.tex abstract.tex acknowled
 
 check: main.pdf
 	@n=$$(grep -c "Overfull\|undefined\|Float too large\|^!" main.log); echo "problems: $$n"; test $$n -eq 0
+	@python3 tests/check_float_order.py
 
 clean:
 	rm -f *.aux *.log *.out *.toc *.lof *.lot *.bbl *.blg *.synctex.gz chapters/*.aux
