@@ -306,7 +306,7 @@ def data_prep():
                 ("Six Real Datasets", "Shuffled and Shifted", "step", "Injected Drift", "drift"),
                 ("INSECTS Sensor Data", "Recorded Order", "insects", "Annotated Drift", "drift")]),
              ("No Drift", [
-                ("Generator, Real, AR(1)", "Shuffled Rows, No Shift", "flat", "General No Drift", "none"),
+                ("Generator, Real, AR(1)", "Shuffled or Generated, No Shift", "flat", "General No Drift", "none"),
                 ("AR(1) Simulator", I("ρ") + " from 0.80 to 0.97", "ar", "Autocorrelated", "none")]),
              ("Drift Unknown", [
                 ("Nine Real Streams", "Recorded Order", "unknown", "Unannotated", "unknown")])]

@@ -186,7 +186,7 @@ def fig_aspt():
     pts = dict(ls="none", marker="o", ms=5, color=GREEN, mec="white", mew=0.5)
     dr = ps[ps.group.isin(["slow", "abrupt"])]
     for ax, m, xl, yl, p in ((axa, "mtd", "MTD with the Full Test (Samples)", "MTD with ASPT (Samples)", "a"),
-                             (axb, "fa", "False Alarms per Stream, Full Test", "False Alarms per Stream, ASPT", "b")):
+                             (axb, "fa", "False Alarms per Drift Stream, Full Test", "False Alarms per Drift Stream, ASPT", "b")):
         t = dr.pivot(index="dataset", columns="variant", values=m)
         hi = t[["EADD", "EADD, full test"]].max().max() * 1.06
         lim = [-0.04 * hi, hi]
@@ -271,7 +271,7 @@ def fig_online():
         ax.set_ylabel("MTD (Samples,\nLower Is Better)")
         ax.yaxis.set_major_formatter(SAMPLES)
         panel(ax, p, title)
-    axs[1].set_xlabel("False Alarms per Stream (Lower Is Better)")
+    axs[1].set_xlabel("False Alarms per Drift Stream (Lower Is Better)")
     legend_right(fig, *axs[0].get_legend_handles_labels())  # the values are in tab:newer
     save_outlined(fig, "fig_newer_detectors")
 

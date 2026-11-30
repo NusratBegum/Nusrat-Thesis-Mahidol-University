@@ -50,16 +50,17 @@ Year & Work & Key Development \\
 2021 & \citet{Maggio2021} & SHAP ranking of the features that separate data. \\
 2022 & \citet{CobbSequential2022} & Online MMD and LSDD with simulated thresholds. \\
 \midrule
-\multicolumn{3}{l}{\textit{Recent Monitoring and Attribution (2024 to 2026)}} \\
+\multicolumn{3}{l}{\textit{Recent Monitoring and Attribution (2024 to 2025)}} \\
 2024 & \citet{TRIPODD2024} & TRIPODD, feature contributions to model risk. \\
 2024 & \citet{EC2ST2024} & E-value classifier two-sample tests. \\
 2024 & \citet{HDPD2024} & HDPD, parts of a performance gap. \\
 2025 & \citet{Lukats2024} & Benchmark of unsupervised detectors. \\
 \bottomrule
 \end{tabular}
+\tablenote{SPLL is semi-parametric log-likelihood, HDDM the Hoeffding drift detection method, MD3 margin density drift detection and LSDD least-squares density difference.}
 \end{table}
 
-Drift detection grew out of several lines of work. Sequential statistics gave tests that follow one quantity over time and raise an alarm when it moves away from its usual level, such as the cumulative sum test of \citet{Page1954} and the test of \citet{Hinkley1971}. Research on learning from streams, from the 1990s on, asked how a classifier should follow a concept that changes, and produced detectors that watch the error rate of the model \citep{WidmerKubat1996, Gama2004}. Work on two-sample testing then gave multivariate tests that compare two samples directly, first with kernels \citep{Gretton2012} and, in their now standard form, with classifiers \citep{LopezPazOquab2017}.
+Drift detection grew out of several lines of work. Sequential statistics gave tests that follow one quantity over time and raise an alarm when it moves away from its usual level, such as the cumulative sum test of \citet{Page1954} and the test of \citet{Hinkley1971}. Research on learning from streams, from the 1990s on, asked how a classifier should follow a concept that changes, and produced detectors that watch the error rate of the model \citep{WidmerKubat1996, Gama2004}. Work on two-sample testing then gave multivariate tests that compare two samples directly, first with kernels \citep{Gretton2012} and later with classifiers \citep{LopezPazOquab2017}.
 
 Two trends run through the eras in Table~\ref{tab:timeline}: a move from signals that need task labels to signals computed from the inputs alone \citep{Lu2018, Sethi2017}, and a move from tests on one feature at a time to multivariate tests that compare whole samples \citep{Rabanser2019}. The latest work adds a third question, which features changed \citep{HinderLocalization2024, TRIPODD2024}.
 
@@ -82,7 +83,7 @@ The joint distribution of features and labels can be written as $P(X, y) = P(X)\
     \label{fig:drift-nature}
 \end{figure}
 
-Figure~\ref{fig:drift-nature} shows the three types on a spam filter that describes each email by two features, the number of links and the number of capital words, and separates spam from normal email with a boundary. Under feature drift the emails change, for example when a newsletter adds more links, but the boundary between the classes stays where it was. Under concept drift the emails stay where they were, but spammers now write with fewer links and capitals, so some emails that were normal by the old boundary are now spam and the boundary moves. Under label shift a spam campaign makes spam more common, while each class still looks the same. Only feature drift and label shift change the inputs that a detector without labels can see.
+Figure~\ref{fig:drift-nature} shows the three types on a spam filter that describes each email by two features, the number of links and the number of capital words, and separates spam from normal email with a boundary. Under feature drift the emails change, for example when newsletters carry more links and fewer capital words, but the boundary between the classes stays where it was. Under concept drift the emails stay where they were, but what counts as spam changes, so some emails that were normal by the old boundary are now spam and the boundary moves. Under label shift a spam campaign makes spam more common, while each class still looks the same. Only feature drift and label shift change the inputs that a detector without labels can see.
 
 The types differ in what a detector can observe: a change in $P(X)$ is visible in the inputs alone, whereas a change in $P(y \mid X)$ that leaves $P(X)$ unchanged cannot be seen without labels \citep{Gama2014}.
 
@@ -218,9 +219,9 @@ Prediction monitoring can use class frequencies, prediction scores or decision m
 
 \citet{Lukats2024} reviewed ten fully unsupervised detectors and evaluated seven on eleven real streams. Practical considerations such as execution time and sensitivity to random draws excluded three detectors from the experiments. Window or sample size strongly influenced performance. The methods can be grouped by the signals they monitor.
 
-D3 achieved the highest mean time ratio, a score that combines the delay, the time between false alarms and the share of missed drifts, on INSECTS (abrupt balanced), the only real stream on which \citet{Lukats2024} could calculate that metric. The other real-stream comparisons mainly used classifier accuracy and the accuracy lift per alarm as proxy metrics. \citet{Lukats2024} call the latter lift per drift. It is the accuracy gained by a classifier that restarts at each alarm, compared with one that never restarts, divided by the number of alarms, so an alarm that does not improve accuracy lowers it.
+D3 achieved the highest mean time ratio, a score that combines the delay, the time between false alarms and the share of missed drifts, on INSECTS (abrupt balanced), the only real stream on which \citet{Lukats2024} could calculate that metric. The other real-stream comparisons mainly used classifier accuracy and the accuracy lift per alarm as proxy metrics. \citet{Lukats2024} call the latter lift per drift. It is the accuracy gained by a classifier that restarts at each alarm, compared with one trained only on the first 1,000 samples, divided by the number of alarms, so an alarm that does not improve accuracy lowers it.
 
-Clustering methods summarise windows with clusters and monitor changes to them. The Clustered Statistical Test Drift Detection Method (CSDDM) reduces dimensionality with principal component analysis (PCA), clusters the data with $k$-means and, within each cluster, tests whether the reference and current samples differ \citep{CSDDM2021}. Unsupervised Concept Drift Detection (UCDD) uses cluster membership as a proxy label and monitors changes to the cluster boundary \citep{UCDD2020}. In the benchmark, some CSDDM configurations obtained a comparatively high accuracy lift per alarm \citep{Lukats2024}.
+Clustering methods summarise windows with clusters and monitor changes to them. The Clustered Statistical Test Drift Detection Method (CSDDM) reduces dimensionality with principal component analysis (PCA), clusters the data with $k$-means and, within each cluster, tests whether the reference and current samples differ \citep{CSDDM2021}. Unsupervised Concept Drift Detection (UCDD) uses cluster membership as a proxy label and monitors changes to the cluster boundary \citep{UCDD2020}. In the benchmark, many configurations of CSDDM, D3 and SPLL reached a higher accuracy lift per alarm than others with a similar number of alarms on some streams \citep{Lukats2024}.
 
 Density methods model how observations are distributed in a reference sample. The Semi-Parametric Log-Likelihood (SPLL) detector tracks how well new observations fit its density model \citep{SPLL2013}. The Nearest Neighbour-Based Density Variation Identification method (NN-DVI) compares local densities \citep{NNDVI2018}. The One-Class Drift Detector (OCDD) uses a support vector machine (SVM) to identify observations outside its reference boundary \citep{OCDD2021}. The Bayesian Nonparametric Detection Method (BNDM) compares windows with a Bayesian P\'{o}lya tree test \citep{BNDM2020}. In the benchmark, BNDM sometimes alarmed periodically with small samples, and some OCDD configurations showed similar behaviour \citep{Lukats2024}.
 
@@ -251,7 +252,7 @@ KSWIN \citep{Raab2020} & 2020 & One feature & KS statistic between an older and 
 \multicolumn{4}{l}{\textit{Multivariate Statistical Tests}} \\
 kdq-tree \citep{Dasu2006} & 2006 & Vector & Kullback--Leibler distance between the cells of a space partition \\
 \cmidrule{1-4}
-HDDDM \citep{DitzlerPolikar2011} & 2011 & Vector & Hellinger distance between histograms of two batches \\
+Hellinger Distance Drift Detection Method (HDDDM) \citep{DitzlerPolikar2011} & 2011 & Vector & Hellinger distance between histograms of two batches \\
 \cmidrule{1-4}
 MMD \citep{Gretton2012} & 2012 & Vector & Distance between kernel embeddings of two samples \\
 \cmidrule{1-4}
@@ -429,4 +430,4 @@ Prior work provides classifier two-sample tests, reservoir references and sequen
 
 The study also evaluates whether finite sequential stopping reduces computation at candidate alarms while maintaining detection performance within prespecified margins. It measures how well feature rankings from the window classifier recover known feature changes \citep{Maggio2021, HinderFeature2024}.
 
-EADD integrates these components in one detector. The evaluation compares EADD with sliding-reference and online calibrated detectors, and adds the components of EADD one at a time to assess the reference and the decision rule separately \citep{Gozuacik2019, CobbSequential2022}.
+EADD integrates these components in one detector. The evaluation compares EADD with sliding-reference and online calibrated detectors, and adds the components of EADD one at a time in an exploratory benchmark \citep{Gozuacik2019, CobbSequential2022}.
