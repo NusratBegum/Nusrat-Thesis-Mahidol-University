@@ -5,7 +5,9 @@
 <polyline points="153.77,140.00 400.00,140.00" fill="none" stroke="#006C6C" stroke-width="3.2" stroke-linejoin="miter"/>
 <text x="159.05" y="121.10" font-family="Arial, Helvetica, sans-serif" font-size="8.5" text-anchor="start" font-weight="bold" font-style="normal" fill="#006C6C">Early Reject: Stop, Alarm</text>
 <text x="159.05" y="132.55" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="start" font-weight="normal" font-style="normal" fill="#006C6C"><tspan font-style="italic">c</tspan><tspan font-size="5.8" baseline-shift="-1.8" font-style="normal">i</tspan> = 0 after 59 Draws</text>
-<text x="313.82" y="98.76" font-family="Arial, Helvetica, sans-serif" font-size="8.5" text-anchor="middle" font-weight="bold" font-style="normal" fill="#1A1A1A">Continue Drawing</text>
+<text x="269.85" y="98.76" font-family="Arial, Helvetica, sans-serif" font-size="8.5" text-anchor="middle" font-weight="bold" font-style="normal" fill="#1A1A1A">Continue Drawing</text>
+<polyline points="400.00,140.00 400.00,111.36" fill="none" stroke="#006C6C" stroke-width="3.2" stroke-linejoin="miter"/>
+<text x="396.00" y="107.93" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="end" font-weight="normal" font-style="normal" fill="#006C6C">Reject if <tspan font-style="italic">c</tspan> ≤ 5</text>
 <polyline points="400.00,14.00 400.00,140.00" fill="none" stroke="#1A1A1A" stroke-width="0.8" stroke-dasharray="2,1.6" stroke-linejoin="miter"/>
 <text x="397.00" y="22.00" font-family="Arial, Helvetica, sans-serif" font-size="8" text-anchor="end" font-weight="normal" font-style="normal" fill="#1A1A1A">Final Test: <tspan font-style="italic">p</tspan> ≤ 2<tspan font-style="italic">α</tspan>/3</text>
 <polyline points="50.00,140.00 408.00,140.00" fill="none" stroke="#1A1A1A" stroke-width="1.0" marker-end="url(#h1A1A1A)" stroke-linejoin="miter"/>

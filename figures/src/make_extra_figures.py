@@ -129,10 +129,10 @@ def fig_autocorr_proof():
         lw=1, label="History Null",
     )
     ax1.axvline(0.70, color=INK, ls="-.", lw=1, label="AUC Screen")
-    # Use a separate lane for each check while keeping its exact AUC on the x-axis.
+    # Rug on the x-axis: one tick per check at its exact AUC.
     ax1.plot(
-        obs_aucs, np.linspace(0.72, 0.96, len(obs_aucs)),
-        transform=ax1.get_xaxis_transform(), ls="none", marker="|", ms=4,
+        obs_aucs, np.full(len(obs_aucs), 0.03),
+        transform=ax1.get_xaxis_transform(), ls="none", marker="|", ms=9,
         mew=1.2, color=INK, zorder=4, label="Observed AUC",
     )
     ax1.set_xlim(0.40, 1.00)

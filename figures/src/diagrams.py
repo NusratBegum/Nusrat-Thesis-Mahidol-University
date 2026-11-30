@@ -443,12 +443,12 @@ def eval_stages():
     stages = [("Stage 1", "Exploratory Benchmark", ["38 Streams", "5 Seeds (42 to 442)", "EADD and D3 Variants",
                                                     "6 Benchmark Detectors"], "Explore Components"),
               ("Stage 2", "Replication", ["34 Streams", "Seeds 1000 to 1009", "and 2000 to 2009",
-                                          "EADD, D3-LightGBM, D3,", "6 Benchmark Detectors"], "Repeat on New Seeds"),
+                                          "EADD, D3-LightGBM, D3,", "D3 (Authors' Settings),", "6 Benchmark Detectors"], "Repeat on New Seeds"),
               ("Stage 3", "Main Evaluation", ["34 Streams", "Seeds 3000 to 3009", "EADD, EADD Full Test,",
                                               "D3-LightGBM, D3"], "Test the Hypotheses"),
               ("Stage 4", "Online Comparison", ["34 Streams", "Seeds 3000 to 3002", "MMD-, LSDD- and",
                                                 "CVM-Online"], "Add Online Detectors")]
-    gap, h = 12, 110
+    gap, h = 12, 122
     bw = (W - 1 - 3 * gap) / 4
     d = Drawing(h + 4)
     for k, (st, name, rows, purpose) in enumerate(stages):
@@ -460,8 +460,8 @@ def eval_stages():
         d.line([(x + 6, 32), (x + bw - 6, 32)], LIGHT, 0.6, head=False)
         for i, r in enumerate(rows):
             d.text(x + bw / 2, (42 + 10 * i) if len(rows) > 4 else (44 + 11 * i), r, 8, "middle")
-        d.line([(x + 6, 87), (x + bw - 6, 87)], LIGHT, 0.6, head=False)
-        d.text(x + bw / 2, 100, purpose, 8, "middle", fill=NEUT)
+        d.line([(x + 6, 99), (x + bw - 6, 99)], LIGHT, 0.6, head=False)
+        d.text(x + bw / 2, 112, purpose, 8, "middle", fill=NEUT)
         if k:
             d.line([(x - gap + 1, 57), (x - 1, 57)], TEXT, 1.2)
     d.save("eval_stages")
@@ -523,7 +523,7 @@ def eadd_flow():
     p = y
     step("Add to " + Wc(9, "white"), ["200 Newest Samples"], "cur")
     arrow()
-    step("Oldest Sample to " + Wr(9, BLUE), ["Kept with Probability 500 / " + I("k")], "ref")
+    step("Oldest Sample to " + Wr(9, BLUE), ["Once the Current Window Is Full", "Kept with Probability 500 / " + I("k")], "ref")
     arrow()
     decision("50 Samples since Last Check?")
     arrow("Yes")
@@ -580,7 +580,10 @@ def aspt_rules():
     d.line([(X(59), Y(0)), (X(199), Y(0))], GREEN, 3.2, head=False)
     d.text(X(62), Y(3.3), "Early Reject: Stop, Alarm", 8.5, weight="bold", fill=GREEN)
     d.text(X(62), Y(1.3), sub("c", "i", 8) + " = 0 after 59 Draws", 8, fill=GREEN)
-    d.text(X(150), Y(7.2), "Continue Drawing", 8.5, "middle", "bold")
+    d.text(X(125), Y(7.2), "Continue Drawing", 8.5, "middle", "bold")
+    # final decision at 199 draws: (1 + c) / 200 <= 2 alpha / 3 holds for c <= 5
+    d.line([(X(199), Y(0)), (X(199), Y(5))], GREEN, 3.2, head=False)
+    d.text(X(199) - 4, Y(5.6), "Reject if " + I("c") + " ≤ 5", 8, "end", fill=GREEN)
     d.line([(X(199), yt), (X(199), yb)], TEXT, 0.8, "2,1.6", head=False)
     d.text(X(199) - 3, yt + 8, "Final Test: " + I("p") + " ≤ 2" + I("α") + "/3", 8, "end")
     d.line([(x0, yb), (x1 + 8, yb)], TEXT)
