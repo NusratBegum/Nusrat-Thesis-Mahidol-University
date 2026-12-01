@@ -6,7 +6,8 @@
 **Advisor:** Asst. Prof. Thanapon Noraset, Ph.D.  
 **Co-Advisors:** Asst. Prof. Akara Supratak, Ph.D.; Asst. Prof. Siripen Pongpaichet, Ph.D.
 
-**Defense:** 8 December 2026, 10:00-12:00  
+**Defense:** 11 December 2026
+
 **Status (28 Nov 2026):** final draft under review by the advisor before the defense.
 
 **Links:** [`eadd` Python package](https://github.com/NusratBegum/eadd) · [live demo](https://eadd-demo.vercel.app) · [experiment code and results](https://github.com/NusratBegum/unsupervised-concept-drift-detection) · [JCSSE 2026 paper (IEEE)](https://ieeexplore.ieee.org/document/11596765)
@@ -26,8 +27,8 @@ In the final registered test (34 streams, seeds 3000-3009), against D3 and D3-Li
 | H1 recall on gradual or incremental drift | 1.00 | 0.53 | 0.48 |
 | H1 mean time to detection, gradual or incremental (samples) | 443 | 879 | 1,008 |
 | H2 false alarms per 10,000 samples, autocorrelated streams without drift | 5.59 | 19.50 | 18.53 |
-| H3 null draws per test, ASPT against the full test | 51.9 | 162.6 (full) | |
-| H4 TreeSHAP precision@k, against 0.31 by chance | 0.75 | | |
+
+ASPT averaged 51.9 null draws per test against 162.6 for full-test EADD (H3). TreeSHAP precision@k was 0.75 against 0.31 by chance (H4).
 
 ---
 
