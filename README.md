@@ -6,8 +6,9 @@
 **Advisor:** Asst. Prof. Thanapon Noraset, Ph.D.  
 **Co-Advisors:** Asst. Prof. Akara Supratak, Ph.D.; Asst. Prof. Siripen Pongpaichet, Ph.D.
 
-**Defense:** 8 December 2026, 10:00-12:00  
-**Status (28 Nov 2026):** final draft under review by the advisor before the defense.
+**Defense:** 11 December 2026 at 11:00 (Bangkok time)
+
+**Status (9 Dec 2026):** preparing for the scheduled defense.
 
 **Links:** [`eadd` Python package](https://github.com/NusratBegum/eadd) · [live demo](https://eadd-demo.vercel.app) · [experiment code and results](https://github.com/NusratBegum/unsupervised-concept-drift-detection) · [JCSSE 2026 paper (IEEE)](https://ieeexplore.ieee.org/document/11596765)
 
@@ -15,19 +16,19 @@
 
 ## Summary
 
-EADD detects feature drift, a change in the distribution of a model's inputs, in a stream of unlabelled tabular rows, and ranks the features that changed. It is a classifier two-sample test (C2ST) with four parts: a LightGBM window classifier, a reservoir reference, a history null with sequential stopping (ASPT), and a TreeSHAP feature ranking.
+EADD detects feature drift, a change in the distribution of a model's inputs, in a stream of unlabelled tabular rows, and ranks the features its classifier used to distinguish earlier and recent samples. It is a classifier two-sample test (C2ST) with four parts: a LightGBM window classifier, a reservoir reference, a history null with sequential stopping (ASPT), and a TreeSHAP feature ranking.
 
 ![EADD pipeline](figures/src/eadd_flow.svg)
 
-In the final registered test (34 streams, seeds 3000-3009), against D3 and D3-LightGBM in an identical setup:
+The main evaluation used 34 distinct streams and seeds 3000–3009. D3 and D3-LightGBM used the same window sizes and check schedule as EADD.
 
 | Hypothesis | EADD | D3-LightGBM | D3 |
 |---|---|---|---|
 | H1 recall on gradual or incremental drift | 1.00 | 0.53 | 0.48 |
-| H1 mean time to detection, gradual or incremental (samples) | 443 | 879 | 1,008 |
-| H2 false alarms per 10,000 samples, autocorrelated streams without drift | 5.59 | 19.50 | 18.53 |
-| H3 null draws per test, ASPT against the full test | 51.9 | 162.6 (full) | |
-| H4 TreeSHAP precision@k, against 0.31 by chance | 0.75 | | |
+| H1 mean time to detection, gradual or incremental (samples, with a penalty for misses) | 443 | 879 | 1,008 |
+| H2 false alarms per 10,000 samples, six stationary AR(1) streams | 5.59 | 19.50 | 18.53 |
+
+ASPT averaged 51.9 null draws per test against 162.6 for the full history-null test (H3). TreeSHAP precision@k averaged 0.75 against 0.31 by chance (H4).
 
 ---
 
@@ -35,7 +36,7 @@ In the final registered test (34 streams, seeds 3000-3009), against D3 and D3-Li
 
 | Thesis part | Source |
 |---|---|
-| Chapter 4 tables and figures | `experiments/results_final/` (final registered test, seeds 3000-3009) and `experiments/results_confirm/` in the code repository |
+| Chapter 4 tables and figures | `experiments/results_final/` (main evaluation, seeds 3000–3009) and `experiments/results_confirm/` in the code repository |
 | Registered plans (hypotheses, tests, decision rules) | `experiments/results_confirm/PREREGISTRATION.md` in the code repository |
 | Every number in the text | must match the result files; checked by an independent review before each submission |
 

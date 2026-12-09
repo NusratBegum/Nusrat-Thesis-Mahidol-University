@@ -11,7 +11,7 @@ Drift detection provides evidence that the data or prediction problem has change
     \label{fig:feature-drift}
 \end{figure}
 
-Feature drift can be seen by comparing a reference window of past samples with a current window of recent ones. When both windows come from the same distribution, their densities overlap closely, as in panel~(a) of Figure~\ref{fig:feature-drift}, and a classifier that tries to tell the two windows apart does no better than chance, with an AUC near 0.5. After a mean shift, the current window moves away from the reference, as in panel~(b), and the same classifier separates the windows well. A formal test still has to decide how much separation is more than chance, by comparing the observed separation with what would be expected under a specified null.
+Feature drift can be seen by comparing a reference window of past samples with a current window of recent ones. In panel~(a) of Figure~\ref{fig:feature-drift}, both windows are sampled independently from the same distribution. A classifier evaluated on independent held-out samples then has an expected AUC of 0.5. After a mean shift, the current window moves away from the reference, as in panel~(b), and the same classifier separates the windows well. A formal test still has to decide how much separation is more than chance, by comparing the observed separation with what would be expected under a specified null.
 
 \section{Historical Evolution of Drift Detection}
 \begin{table}[!htbp]
@@ -42,7 +42,7 @@ Year & Work & Key Development \\
 2015 & \citet{FriasBlanco2015} & HDDM, Hoeffding bounds on the error rate. \\
 \midrule
 \multicolumn{3}{l}{\textit{Classifier Tests and High Dimensions (2017 to 2023)}} \\
-2017 & \citet{LopezPazOquab2017} & Formal classifier two-sample test (C2ST). \\
+2017 & \citet{LopezPazOquab2017} & Classifier two-sample test using held-out accuracy. \\
 2017 & \citet{Sethi2017} & MD3, the margin density of a deployed classifier. \\
 2019 & \citet{Rabanser2019} & Comparison of shift tests on raw and learned features. \\
 2019 & \citet{Gozuacik2019} & D3, an AUC threshold on adjacent windows. \\
@@ -60,7 +60,7 @@ Year & Work & Key Development \\
 \tablenote{SPLL is semi-parametric log-likelihood, HDDM the Hoeffding drift detection method, MD3 margin density drift detection and LSDD least-squares density difference.}
 \end{table}
 
-Drift detection grew out of several lines of work. Sequential statistics gave tests that follow one quantity over time and raise an alarm when it moves away from its usual level, such as the cumulative sum test of \citet{Page1954} and the test of \citet{Hinkley1971}. Research on learning from streams, from the 1990s on, asked how a classifier should follow a concept that changes, and produced detectors that watch the error rate of the model \citep{WidmerKubat1996, Gama2004}. Work on two-sample testing then gave multivariate tests that compare two samples directly, first with kernels \citep{Gretton2012} and later with classifiers \citep{LopezPazOquab2017}.
+Drift detection grew out of several lines of work. Sequential statistics gave tests that follow one quantity over time and raise an alarm when it moves away from its usual level, such as the cumulative sum test of \citet{Page1954} and the test of \citet{Hinkley1971}. Research on learning from streams, from the 1990s on, asked how a classifier should follow a concept that changes, and produced detectors that watch the error rate of the model \citep{WidmerKubat1996, Gama2004}. Multivariate two-sample tests also use classifier scores \citep{Friedman2003}, kernel distances \citep{Gretton2012} or held-out classification accuracy \citep{LopezPazOquab2017}.
 
 Two trends run through the eras in Table~\ref{tab:timeline}: a move from signals that need task labels to signals computed from the inputs alone \citep{Lu2018, Sethi2017}, and a move from tests on one feature at a time to multivariate tests that compare whole samples \citep{Rabanser2019}. The latest work adds a third question, which features changed \citep{HinderLocalization2024, TRIPODD2024}.
 
@@ -219,13 +219,13 @@ Prediction monitoring can use class frequencies, prediction scores or decision m
 
 \citet{Lukats2024} reviewed ten fully unsupervised detectors and evaluated seven on eleven real streams. Practical considerations such as execution time and sensitivity to random draws excluded three detectors from the experiments. Window or sample size strongly influenced performance. The methods can be grouped by the signals they monitor.
 
-D3 achieved the highest mean time ratio, a score that combines the delay, the time between false alarms and the share of missed drifts, on INSECTS (abrupt balanced), the only real stream on which \citet{Lukats2024} could calculate that metric. The other real-stream comparisons mainly used classifier accuracy and the accuracy lift per alarm as proxy metrics. \citet{Lukats2024} call the latter lift per drift. It is the accuracy gained by a classifier that restarts at each alarm, compared with one trained only on the first 1,000 samples, divided by the number of alarms, so an alarm that does not improve accuracy lowers it.
+D3 achieved the highest mean time ratio, a score that combines the delay, the time between false alarms and the share of missed drifts, on INSECTS (abrupt balanced), the only real stream on which \citet{Lukats2024} could calculate that metric. The other real-stream comparisons mainly used classifier accuracy and the accuracy lift per alarm as proxy metrics. \citet{Lukats2024} call the latter lift per drift. It is the difference in accuracy between a classifier that restarts at each alarm and one frozen after the first 1,000 samples, divided by the number of alarms. A run with no alarms receives zero lift per alarm.
 
 Clustering methods summarise windows with clusters and monitor changes to them. The Clustered Statistical Test Drift Detection Method (CSDDM) reduces dimensionality with principal component analysis (PCA), clusters the data with $k$-means and, within each cluster, tests whether the reference and current samples differ \citep{CSDDM2021}. Unsupervised Concept Drift Detection (UCDD) uses cluster membership as a proxy label and monitors changes to the cluster boundary \citep{UCDD2020}. In the benchmark, many configurations of CSDDM, D3 and SPLL reached a higher accuracy lift per alarm than others with a similar number of alarms on some streams \citep{Lukats2024}.
 
 Density methods model how observations are distributed in a reference sample. The Semi-Parametric Log-Likelihood (SPLL) detector tracks how well new observations fit its density model \citep{SPLL2013}. The Nearest Neighbour-Based Density Variation Identification method (NN-DVI) compares local densities \citep{NNDVI2018}. The One-Class Drift Detector (OCDD) uses a support vector machine (SVM) to identify observations outside its reference boundary \citep{OCDD2021}. The Bayesian Nonparametric Detection Method (BNDM) compares windows with a Bayesian P\'{o}lya tree test \citep{BNDM2020}. In the benchmark, BNDM sometimes alarmed periodically with small samples, and some OCDD configurations showed similar behaviour \citep{Lukats2024}.
 
-Other detectors monitor simplified signals. The Image-Based Drift Detector (IBDD) represents numerical windows as images \citep{IBDD2021}. UDetect, proposed for activity recognition, applies control charts to the average standard deviation of the features in recent windows \citep{Bashir2017, Lukats2024}. The benchmark implementation used in this thesis computes this statistic over the whole window. IBDD achieved the highest classifier accuracy on five streams. Its mean time ratio was comparatively low on INSECTS (abrupt balanced) \citep{Lukats2024}.
+Other detectors monitor simplified signals. The Image-Based Drift Detector (IBDD) represents numerical windows as images \citep{IBDD2021}. UDetect uses control charts to monitor window dispersion \citep{Bashir2017, Lukats2024}. The benchmark implementation charts half the sum of squared distances from the observations to the window mean. It collects 25 disjoint windows of 500 observations, sets the limits at observation 13,000 and first checks for an alarm at observation 13,001. IBDD achieved the highest classifier accuracy on five streams. Its mean time ratio was comparatively low on INSECTS (abrupt balanced) \citep{Lukats2024}.
 
 The benchmark evaluated the alarm outputs and their effects on classifier performance. It did not evaluate feature attribution at individual alarms \citep{Lukats2024}.
 
@@ -270,7 +270,7 @@ NannyML \citep{NannyML} & 2025 & Tabular & Cross-validated AUC of LightGBM betwe
 \multicolumn{4}{l}{\textit{Clustering, Density and Other Signals}} \\
 SPLL \citep{SPLL2013} & 2013 & Vector & Log-likelihood of new samples under a density model \\
 \cmidrule{1-4}
-UDetect \citep{Bashir2017} & 2017 & Vector & Control chart on the average standard deviation of the features \\
+UDetect \citep{Bashir2017} & 2017 & Vector & Control chart on window dispersion \\
 \cmidrule{1-4}
 NN-DVI \citep{NNDVI2018} & 2018 & Vector & Local densities from nearest neighbours \\
 \cmidrule{1-4}
@@ -388,7 +388,7 @@ A domain classifier predicts whether an observation comes from the reference or 
 
 \citet{Pan2020} used this approach at Uber to identify features that distinguished training and deployment data. \citet{Qian2021} used adversarial validation to select training samples that resemble the prediction period in credit scoring. D3 trains logistic regression on sliding windows and signals drift when its AUC reaches a configurable threshold, set to 0.7 in this study \citep{Gozuacik2019}. Its raw AUC threshold does not give a significance level.
 
-In the original held-out C2ST, the count of correct predictions has a binomial null distribution under the test's assumptions, and accuracy is that count divided by the number of test observations \citep{LopezPazOquab2017}. A permutation test can calibrate an AUC statistic by rearranging window labels when samples are exchangeable \citep{Good2005}. A fixed-budget test trains the classifier again for each rearrangement.
+In the held-out C2ST of \citet{LopezPazOquab2017}, the count of correct predictions has a binomial null distribution under the test's assumptions, and accuracy is that count divided by the number of test observations. A permutation test can calibrate an AUC statistic by rearranging window labels when samples are exchangeable \citep{Good2005}. A fixed-budget test trains the classifier again for each rearrangement.
 
 Sequential Monte Carlo methods can reduce the number of draws within a test. \citet{BesagClifford1991} derive exact sequential Monte Carlo p-values, while \citet{Gandy2009} uses an open-ended rule to bound the probability of disagreeing with the decision based on the theoretical p-value. \citet{Kamulete2022} applies sequential Monte Carlo sampling to a weighted AUC test for batch shift. \citet{FischerRamdas2025} provide anytime-valid Monte Carlo inference under exchangeability of the test statistics.
 
@@ -396,7 +396,7 @@ Sequential monitoring across incoming observations is a different use of sequent
 
 A D3 alarm reports that the AUC reached the decision threshold. A feature ranking derived from the fitted window classifier can help an analyst investigate which inputs contributed to the separation.
 
-Reference policies also affect sensitivity. D3 compares two adjacent windows \citep{Gozuacik2019}, so during a gradual or incremental drift both windows can move with the stream and the difference between them can stay small. NannyML and calibrated online tests give examples of fixed reference policies \citep{NannyML, CobbSequential2022}. Reservoir references have been used in stream detection, including SeqDrift2, and Alibi Detect offers a reservoir update for its classifier detector \citep{Pears2014, AlibiDetect}. A reservoir reference preserves a uniform sample of eligible observations since reset \citep{Vitter1985}. This thesis compares a reservoir and a sliding reference with the same classifier, window sizes and check schedule. In the main comparison the two detectors also differ in their decision rule, so the reference is not the only change between them.
+Reference policies also affect sensitivity. D3 compares two adjacent windows \citep{Gozuacik2019}, so during a gradual or incremental drift both windows can move with the stream and the difference between them can stay small. NannyML and calibrated online tests give examples of fixed reference policies \citep{NannyML, CobbSequential2022}. Reservoir references have been used in stream detection, including SeqDrift2, and Alibi Detect offers a reservoir update for its classifier detector \citep{Pears2014, AlibiDetect}. EADD uses reservoir sampling \citep{Vitter1985} to retain earlier observations outside the current window. At an alarm, the window that triggered it seeds the next reference. This thesis compares a reservoir and a sliding reference with the same classifier, window sizes and check schedule. In the main comparison the two detectors also differ in their decision rule, so the reference is not the only change between them.
 
 Shuffling labels to calibrate a two-sample test assumes exchangeability under the null \citep{Good2005}. With positive serial dependence, consecutive observations can produce larger window-to-window fluctuations than random subsets. Shuffling can remove that structure and yield a null distribution that is too narrow, as shown for dependent kernel tests by \citet{Chwialkowski2014}. \citet{CobbContext2022} note that correlation over time means that recent batches of deployment data are often not an independent sample from the reference distribution. They handle this dependence differently, by testing for a difference conditional on a context variable such as time, so that changes explained by the context do not raise an alarm.
 

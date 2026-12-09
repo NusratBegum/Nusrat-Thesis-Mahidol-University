@@ -3,7 +3,7 @@
 This appendix lists the hyperparameters and settings of EADD used in the final test, so that the runs can be reproduced. The code, experiment logs and analysis scripts are available at \url{https://github.com/NusratBegum/unsupervised-concept-drift-detection}.
 
 \section{LightGBM Classifier}
-The window classifier uses LightGBM \citep{Ke2017} with the fixed tree configuration in Table~\ref{tab:lgbm-params} across all datasets rather than dataset-specific tuning, keeping per-check cost constant across EADD and D3-LightGBM. D3-LightGBM, the LightGBM variant of D3 used in the experiments, uses the exact same configuration. The default binary log-loss metric is not used, because no early stopping is applied. All parameters not listed in the table keep the defaults of LightGBM 4.7.0, and the seed of the run is passed to every model as its random state.
+EADD and D3-LightGBM use the same fixed LightGBM 4.7.0 configuration on every dataset (Table~\ref{tab:lgbm-params}) \citep{Ke2017}. All 50 boosting rounds run, and the run seed sets the model random state.
 
 \begin{table}[!htbp]
 \centering
@@ -25,7 +25,7 @@ Threads & 1 \\
 \end{table}
 
 \section{Baseline Detector Settings}
-In the main evaluation, D3 uses logistic regression with the liblinear solver, default L2 penalty ($C = 1.0$) and unscaled stream features, matching the reference implementation. MMD-Online, LSDD-Online and CVM-Online use Alibi Detect defaults (Gaussian radial basis function (RBF) kernels for MMD and LSDD, CPU backend, one thread, unscaled stream features) calibrated with an expected run time of 2,500 samples, window size 50, 500 reference samples and 25,000 bootstrap draws (100,000 for CVM-Online). The six benchmark detectors of \citet{Lukats2024} use the settings in Table~\ref{tab:benchmark-settings}, each with 500 reference samples.
+In the main evaluation, D3 uses logistic regression with the liblinear solver, L2 penalty ($C = 1.0$) and unscaled features. Both matched D3 variants fill their 700-sample buffer before checking on the next arrival, which they discard. A check without an alarm discards 49 buffered rows, giving a 50-arrival interval. An alarm retains the last 200 buffered rows, giving a 501-arrival interval to the next check. For the online detectors, the runner supplies unscaled features to Alibi Detect. MMD-Online and LSDD-Online use Gaussian radial basis function kernels, and the PyTorch implementation of LSDD scales features internally with the reference mean and standard deviation. All three online detectors use a 500-sample reference, a 50-sample test window and a target expected run time of 2,500 samples without drift. Calibration uses 25,000 bootstrap draws for MMD-Online and LSDD-Online and 100,000 for CVM-Online. Table~\ref{tab:benchmark-settings} gives the settings of the six benchmark implementations from \citet{Lukats2024}.
 
 \begin{table}[!htbp]
 \centering
@@ -40,13 +40,13 @@ CSDDM & 2 clusters, confidence 0.01, feature proportion 0.1 \\
 IBDD & 20 permutations, interval 50, 1 standard deviation \\
 OCDD & RBF kernel, $\nu = 0.5$, threshold 0.3 \\
 SPLL & 2 clusters, threshold 0.05 \\
-UDetect & 25 training windows of 500 samples \\
+UDetect & 25 disjoint training windows of 500 samples, then one 500-sample window to set the thresholds. First test on arrival 13,001. \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \section{Experiment Environment and Runtime}
-All experiments ran on the CPU of an Apple~M4 workstation with 16\,GB of memory and no GPU, except the CVM-Online runs, which ran on a Linux server with the same package versions. Every detector used one thread, for LightGBM and for PyTorch in Alibi Detect, and only independent runs were executed in parallel, up to ten at a time. The runtimes in Chapter~\ref{chap:results} were measured one run at a time on the four INSECTS streams: the 5-fold LightGBM checks alone took 116 seconds per run, ASPT with the history null cut the runtime from 569 to 322 seconds per run, and ASPT with label shuffling cut it from 453 to 210 seconds per run. The runs with the history null used the seeds 42 and 142, and both runtime checks used seeds of the exploratory benchmark, not those of the main evaluation.
+The main evaluation and online comparison used a Linux CPU server. The online detectors ran in a separate Python 3.12 environment with Alibi Detect 0.13.0, NumPy 1.26 and PyTorch on CPU. The additional feature-ranking and component checks and the two timing studies used an Apple~M4 computer with 16\,GB of memory. Independent jobs ran in parallel with up to ten workers. LightGBM and PyTorch each used one thread. The timing studies ran one detector at a time on the four INSECTS streams and accumulated the time spent processing each sample. With label shuffling, the full test took 453 seconds per run on average and ASPT took 210 seconds (five seeds, 20 pairs). The detector with permutation testing disabled took 116 seconds per run. That time includes window updates, five-fold scoring and alarm processing, including attribution. With the history null, the full test took 569 seconds per run and ASPT took 322 seconds (seeds 42 and 142, eight pairs).
 
 \section{Windows, Permutation Test and Feature Ranking}
 Table~\ref{tab:eadd-settings} lists the remaining settings of EADD used in the main evaluation.
@@ -64,14 +64,16 @@ Current window & 200 newest samples \\
 Check interval & 50 samples, random start offset 0--49 \\
 After an alarm & Next check after 500 samples \\
 Alarm rule & $\mathrm{AUC} \geq 0.7$ and ASPT rejects at $\alpha = 0.05$ \\
-Null windows & 200 samples, one start every 10, newest 5,000 samples \\
+Null windows & 200 consecutive samples, stride 10, ending before the current window within the 5,000-sample history \\
 ASPT & $B_{\min} = 10$, at most 199 draws, cutoff $2\alpha/3$ \\
 Feature attribution & TreeSHAP, mean absolute SHAP value \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-The reference is a uniform random sample of all samples since the last alarm, kept with Algorithm~R \citep{Vitter1985}, and a sample is offered to the reservoir only when it leaves the current window. After an alarm, the reference is replaced by the 200 samples of the current window and filled up to 500 with the next 300 samples, and the current window is then refilled, so the next check comes 500 samples after the alarm. The history of the permutation test restarts from the same 200 samples. The AUC is the out-of-fold AUC of stratified 5-fold cross-validation, and each null AUC compares an earlier window with the reference using the same cross-validation, with the windows drawn in random order. ASPT rejects early when none of the first $i$ draws reaches the observed AUC and $1/(i+1) \leq \alpha/3$, accepts early when, after at least $B_{\min}$ draws, more than a fraction $2\alpha$ of them reach it, and otherwise rejects when $p \leq 2\alpha/3$. TreeSHAP uses a LightGBM model with the settings of Table~\ref{tab:lgbm-params}, trained on $W_{\mathrm{ref}} \cup W_{\mathrm{cur}}$ after each alarm, and ranks the features by their normalised mean absolute SHAP value.
+At initialisation the first 500 samples fill the reference. The next 200 fill the current window, and EADD first checks on processed arrival 700. Once the current window is full, each sample that leaves it becomes eligible for the reservoir. Algorithm~R \citep{Vitter1985} gives each eligible sample the same inclusion probability. After an alarm, the current 200 samples seed both the new reference and the history. The next 300 complete the reference and the following 200 fill the new current window, giving 500 arrivals between the alarm and the next check.
+
+The observed AUC pools the out-of-fold scores from five shuffled stratified folds. Each null draw selects an eligible earlier window without replacement, removes reference entries with matching arrival indices and computes the same five-fold statistic with a fresh fold shuffle. There are 31 eligible windows at the first check after an alarm and 461 when the history is full. ASPT checks the early rules after at least $B_{\min}=10$ draws and before the final draw. With $c_i$ null AUCs at or above the observed AUC in the first $i$ draws, it rejects early if $c_i=0$ and $1/(i+1)\leq\alpha/3$, and stops without rejection if $c_i/i>2\alpha$. If neither rule stops the test, it rejects at $(c_B+1)/(B+1)\leq 2\alpha/3$ with $B$ equal to the smaller of 199 and the number of eligible windows. The full test always uses this final rule. At an alarm, a LightGBM model fitted to all 700 labelled rows supplies the normalised mean absolute TreeSHAP value for each feature.
 
 \chapter{Additional Results} \label{app:results}
 
