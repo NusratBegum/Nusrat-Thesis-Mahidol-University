@@ -1,5 +1,5 @@
 """Generate clean, PDF/A-ready visual proof figures for Chapters 2 and 4.
-The Chapter 4 bar charts are drawn by make_ch4_figures.py; the older versions below are kept only for reference."""
+The Chapter 4 bar charts are drawn by make_ch4_figures.py."""
 
 import os
 import subprocess
@@ -10,7 +10,6 @@ import matplotlib
 matplotlib.use("pdf")
 import matplotlib.pyplot as plt
 import numpy as np
-import pandas as pd
 from matplotlib.ticker import StrMethodFormatter
 from sklearn.metrics import roc_auc_score
 from sklearn.model_selection import StratifiedKFold
@@ -147,69 +146,6 @@ def fig_autocorr_proof():
     save_outlined(fig, "fig_autocorr_proof")
 
 
-def fig_ablation_components():
-    bm = os.path.join(CODE, "experiments", "results_benchmark")
-    ps = pd.read_csv(os.path.join(bm, "per_stream.csv"))
-    dt = pd.read_csv(os.path.join(bm, "drift_type.csv"))
-    # All 20 benchmark drift streams matching Table 4.1 (16 synthetic/injected + 4 annotated INSECTS)
-    variants = [
-        ("D3 (500/200, every 50)", "D3"),
-        ("D3-LightGBM (500/200, every 50)", "D3-LightGBM"),
-        ("EADD parts: sliding, threshold only", "EADD, Parts Off"),
-        ("EADD parts: reservoir, threshold only", "+ Reservoir"),
-        ("EADD (fixed, history null, stride 10)", "EADD, All Parts"),
-    ]
-    recs_g, recs_i, recs_all, mtds, fas = [], [], [], [], []
-    dt_idx = dt.set_index(["variant", "drift_type"])
-    for raw_v, _ in variants:
-        sub = ps[ps["variant"] == raw_v]
-        assert len(sub) == 20, (raw_v, len(sub))
-        recs_g.append(dt_idx.loc[(raw_v, "gradual"), "recall"])
-        recs_i.append(dt_idx.loc[(raw_v, "incremental"), "recall"])
-        recs_all.append(sub["recall"].mean())
-        mtds.append(sub["mtd"].mean())
-        fas.append(sub["fa"].mean())
-
-    labels = [lbl for _, lbl in variants]
-    # bar style per row: D3 and D3-LightGBM as everywhere; EADD with parts off in grey, partial EADD as a green tint
-    styles = [dict(facecolor="white", edgecolor=AMBER, hatch="...."),
-              dict(facecolor="white", edgecolor=BLUE, hatch="////"),
-              dict(facecolor="white", edgecolor=GREY, hatch="xxx"),
-              dict(facecolor=LIGHT_GREEN, edgecolor=GREEN),
-              dict(facecolor=GREEN, edgecolor=GREEN)]
-    y = np.arange(len(labels))
-    fig, axs = plt.subplots(1, 3, figsize=(W, 2.3), sharey=True)
-
-    # (a) recall as a dot plot: three subsets on one row, shapes in ink so colour is not reused for drift patterns
-    ax = axs[0]
-    ax.grid(axis="x", color="#D9D9D9", lw=0.5)
-    for yi, rg, ri, ra in zip(y, recs_g, recs_i, recs_all):
-        ax.plot([min(rg, ri, ra), max(rg, ri, ra)], [yi, yi], color="#BFBFBF", lw=1, zorder=1)
-    ax.plot(recs_g, y, ls="none", marker="^", ms=5.5, mfc="white", mec=INK, mew=1, label="Gradual", zorder=3)
-    ax.plot(recs_i, y, ls="none", marker="s", ms=5, mfc="white", mec=INK, mew=1, label="Incremental", zorder=3)
-    ax.plot(recs_all, y, ls="none", marker="o", ms=5.5, color=INK, label="All 20", zorder=4)
-    ax.set_xlim(-0.05, 1.05)
-    ax.set_xticks([0, 0.5, 1])
-    ax.set_xlabel("Recall")
-    panel(ax, "a")
-
-    for ax, vals, xlabel, fmt, xmax, p in ((axs[1], mtds, "MTD (Samples)", "%.0f", 560, "b"),
-                                           (axs[2], fas, "False Alarms per Stream", "%.2f", 5.6, "c")):
-        for yi, v, st in zip(y, vals, styles):
-            b = ax.barh(yi, v, 0.55, linewidth=1, **st)
-            ax.bar_label(b, fmt=fmt, padding=2)
-        ax.set_xlim(0, xmax)
-        ax.set_xlabel(xlabel)
-        panel(ax, p)
-    axs[0].set_yticks(y, labels)
-    axs[0].invert_yaxis()
-    for ax in axs:
-        ax.tick_params(axis="y", length=0)
-    fig.legend(*axs[0].get_legend_handles_labels(), loc="outside upper center", ncol=3)
-
-    save_outlined(fig, "fig_ablation_components")
-
-
 def detector_trace(ds, seed=3000, group=None):
     """AUC at every check of the real EADD and D3-LightGBM, configured as in experiment_final.py.
     Alarms must equal those logged in experiments/results_final/runs*.jsonl (checked below)."""
@@ -295,79 +231,6 @@ def fig_slow_drift_proof():
                Patch(color="#DDDDDD", label="Transition")]
     fig.legend(handles=handles, loc="outside right upper", ncol=1)
     save_outlined(fig, "fig_slow_drift_proof")
-
-
-def fig_h2_ablation():
-    df = pd.read_csv(os.path.join(CODE, "experiments", "results_addendum7", "h2_source.csv"))
-    rhos = [r.replace("AR", "") for r in df["dataset"]]
-    x = np.arange(len(rhos))
-
-    fig, ax = plt.subplots(figsize=(W, 2.3))
-    # the shuffling-null variant lies on the D3-LightGBM line: a larger open triangle behind a smaller square keeps both visible
-    ax.plot(x, df["EADD, label-shuffle null"], marker="^", color=GREY, ls=":", lw=1.2, ms=9, mfc="white", mew=1,
-            label="EADD, Shuffling Null", zorder=2)
-    ax.plot(x, df["D3-LightGBM"], marker="s", color=BLUE, ls="--", lw=1.2, ms=4.5, mfc="white", mew=1,
-            label="D3-LightGBM", zorder=3)
-    ax.plot(x, df["EADD, sliding + history null"], marker="D", color=GREY, ls="-.", lw=1.2, ms=4.5, mfc="white", mew=1,
-            label="EADD, Sliding Reference", zorder=3)
-    ax.plot(x, df["EADD"], marker="o", color=GREEN, lw=1.4, ms=5.5, label="EADD", zorder=4)
-
-    ax.set_xticks(x, [f"{float(r):.2f}" for r in rhos])
-    ax.set_ylim(0, 22)
-    ax.set_ylabel("False Alarms per 10,000 Samples")
-    ax.set_xlabel(r"Correlation $\rho$ of the AR(1) Stream")
-    h, l = ax.get_legend_handles_labels()
-    order = [3, 1, 0, 2]
-    fig.legend([h[i] for i in order], [l[i] for i in order], loc="outside upper center", ncol=4)
-    save_outlined(fig, "fig_h2_ablation")
-
-
-def fig_h4_univariate():
-    df = pd.read_csv(os.path.join(CODE, "experiments", "results_addendum7", "h4_univariate_per_stream.csv"))
-    def pat(ds):
-        for p in ("Abrupt", "Gradual", "Incremental"):
-            if p in ds and not ds.endswith("IncrementalBalanced"):
-                return p
-            if ds.startswith(("Synth" + p, "Inject" + p)):
-                return p
-        return "Other"
-
-    df["pattern"] = df["dataset"].map(pat)
-    groups = ["Abrupt", "Gradual", "Incremental", "All 21"]
-    means = {}
-    for g in groups:
-        sub = df if g == "All 21" else df[df["pattern"] == g]
-        means[g] = [sub["treeshap"].mean(), sub["smd"].mean(), sub["ks"].mean()]
-
-    x = np.arange(len(groups))
-    w = 0.26
-    fig, (ax0, ax1) = plt.subplots(1, 2, figsize=(W, 2.6), gridspec_kw={"width_ratios": [1.25, 1.0]})
-
-    ax0.bar(x - w, [means[g][0] for g in groups], width=w, color=GREEN, edgecolor=GREEN, label="TreeSHAP")
-    ax0.bar(x, [means[g][1] for g in groups], width=w, color="white", edgecolor=GREY, hatch="....", label="SMD")
-    ax0.bar(x + w, [means[g][2] for g in groups], width=w, color="white", edgecolor=GREY, hatch="////", label="KS")
-    ax0.axhline(df["chance"].mean(), color=GREY, ls=":", lw=0.8, label="Chance")
-    ax0.set_xticks(x, groups)
-    ax0.tick_params(axis="x", length=0)
-    ax0.set_ylim(0, 1.0)
-    ax0.set_ylabel(r"Mean Precision@$k$")
-    panel(ax0, "a")
-    ax0.legend(loc="lower center", bbox_to_anchor=(0.5, 1.07), ncol=4, handlelength=1.3, columnspacing=0.8)
-
-    ax1.plot([0.38, 1.03], [0.38, 1.03], color=GREY, ls=":", lw=0.8)
-    for p, marker, filled in [("Abrupt", "o", True), ("Gradual", "s", False), ("Incremental", "^", False)]:
-        sub = df[df["pattern"] == p]
-        ax1.plot(sub["treeshap"], sub["ks"], ls="none", marker=marker, ms=5.5, mew=1, mec=INK,
-                 mfc=INK if filled else "white", alpha=0.85, label=p, zorder=3, clip_on=False)
-    ax1.set_xlim(0.38, 1.03)
-    ax1.set_ylim(0.38, 1.03)
-    ax1.set_aspect("equal", adjustable="box")
-    ax1.set_xlabel(r"TreeSHAP Precision@$k$")
-    ax1.set_ylabel(r"KS Precision@$k$")
-    panel(ax1, "b")
-    ax1.legend(loc="lower right")
-
-    save_outlined(fig, "fig_h4_univariate")
 
 
 if __name__ == "__main__":

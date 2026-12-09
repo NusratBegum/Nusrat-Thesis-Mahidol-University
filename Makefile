@@ -15,6 +15,8 @@ main.pdf: main.tex preamble.tex thesis.tex chapters/*.tex abstract.tex acknowled
 check: main.pdf
 	@n=$$(grep -c "Overfull\|undefined\|Float too large\|^!" main.log); echo "problems: $$n"; test $$n -eq 0
 	@python3 tests/check_float_order.py
+	@python3 -m unittest discover -s tests -q
+	@pdfinfo -meta main.pdf 2>/dev/null | grep -q pdfaid:part || echo "note: main.pdf is not PDF/A (needed only for the e-Thesis upload)"
 
 clean:
 	rm -f *.aux *.log *.out *.toc *.lof *.lot *.bbl *.blg *.synctex.gz chapters/*.aux

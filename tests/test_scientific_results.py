@@ -140,6 +140,37 @@ class ScientificResults(unittest.TestCase):
 
         self.assertCountEqual(checked, [r["hypothesis"] for r in results])
 
+    def test_h1_every_row(self):
+        # every cell of tab:h1 from per_stream.csv (delay: per run, then seeds, then streams)
+        rows = [r for r in read_csv(FINAL / "per_stream.csv") if r["group"] in ("slow", "abrupt")]
+        prefixes = {"Gradual": ("SynthGradual", "InjectGradual_"), "Incremental": ("SynthIncremental", "InjectIncremental_"),
+                    "Gradual and": ("SynthGradual", "InjectGradual_", "SynthIncremental", "InjectIncremental_"),
+                    "Abrupt": ("SynthAbrupt", "InjectAbrupt_")}
+        pattern, n = None, 0
+        for label, variant, streams, recall, mtd, delay, fa in table_rows("h1"):
+            pattern = pattern if label in ("", "incremental") else label  # "incremental" continues "Gradual and"
+            sel = [r for r in rows if r["variant"] == variant and r["dataset"].startswith(prefixes[pattern])]
+            self.assertEqual(len(sel), int(streams))
+            col = lambda k: mean(float(r[k]) for r in sel if r[k] != "")
+            self.check_numbers([recall, mtd, delay, fa], [col("recall"), col("mtd"), col("delay"), col("fa")])
+            n += 1
+        self.assertEqual(n, 12)
+
+    def test_h2_every_row(self):
+        rows = {(r["dataset"], r["variant"]): float(r["fa_per_10k"]) for r in read_csv(FINAL / "per_stream.csv")
+                if r["group"] in ("autocorrelated", "no drift")}
+        for row in table_rows("h2"):
+            if row[0].startswith("AR(1)"):
+                ds = f"AR{float(row[0].split('=')[1].strip(' $')):g}"
+                self.check_numbers(row[1:4], [rows[ds, v] for v in ("EADD", "D3-LightGBM", "D3")])
+        groups = defaultdict(list)
+        for r in read_csv(FINAL / "per_stream.csv"):
+            if r["group"] == "no drift" and r["variant"] in ("EADD", "D3-LightGBM", "D3"):
+                groups[r["variant"]].append(float(r["fa_per_10k"]))
+        last, = [r for r in table_rows("h2") if r[0].startswith("Mean of the 8")]
+        self.assertEqual({len(v) for v in groups.values()}, {8})
+        self.check_numbers(last[1:4], [mean(groups[v]) for v in ("EADD", "D3-LightGBM", "D3")])
+
     def test_incremental_delay_with_and_without_misses(self):
         # Gradual and incremental evaluations use a 1,500-sample tolerance.
         # Each stream contributes equally, including those with fewer detected drifts.
